@@ -1,0 +1,236 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:parcel_mate/core/theme/app_theme.dart';
+import 'package:parcel_mate/core/widgets/custom_button.dart';
+import 'package:parcel_mate/features/booking/domain/entities/booking_entity.dart';
+import 'package:parcel_mate/features/booking/presentation/blocs/booking_cubit.dart';
+import 'package:parcel_mate/features/booking/presentation/widgets/tracking_timeline.dart';
+import 'package:parcel_mate/features/chat/presentation/screens/chat_screen.dart';
+
+class TrackingScreen extends StatefulWidget {
+  final String bookingId;
+  const TrackingScreen({super.key, required this.bookingId});
+
+  @override
+  State<TrackingScreen> createState() => _TrackingScreenState();
+}
+
+class _TrackingScreenState extends State<TrackingScreen> {
+  @override
+  void initState() {
+    super.initState();
+    _loadBooking();
+  }
+
+  void _loadBooking() {
+    context.read<BookingCubit>().watchBookingById(widget.bookingId);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Track Parcel'),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () {
+            // Check if we can pop, otherwise route to shell
+            if (Navigator.of(context).canPop()) {
+              Navigator.of(context).pop();
+            } else {
+              Navigator.of(context).pushReplacementNamed('/shell');
+            }
+          },
+        ),
+      ),
+      body: SafeArea(
+        child: BlocBuilder<BookingCubit, BookingState>(
+          builder: (context, state) {
+            if (state is BookingLoading) {
+              return const Center(child: CircularProgressIndicator(color: AppTheme.accentGold));
+            } else if (state is BookingDetailLoaded) {
+              final booking = state.booking;
+              if (booking == null) {
+                return const Center(child: Text('Booking details not found.'));
+              }
+              return SingleChildScrollView(
+                padding: const EdgeInsets.all(24.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildStatusCard(booking),
+                    const SizedBox(height: 24),
+                    
+                    // Secure OTP Area
+                    if (booking.status != 'delivered') _buildOtpKeyCard(booking),
+                    if (booking.status != 'delivered') const SizedBox(height: 24),
+
+                    Text(
+                      'DELIVERY TIMELINE',
+                      style: AppTheme.labelStyle.copyWith(fontSize: 12),
+                    ),
+                    const SizedBox(height: 16),
+                    TrackingTimeline(
+                      status: booking.status,
+                      createdAt: booking.createdAt,
+                      deliveredAt: booking.deliveredAt,
+                    ),
+                    const SizedBox(height: 32),
+
+                    // Chat CTA
+                    CustomButton(
+                      text: 'Chat with Traveller 💬',
+                      isPrimary: false,
+                      onPressed: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (context) => ChatScreen(
+                              bookingId: booking.id,
+                              recipientName: 'Traveller',
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              );
+            } else if (state is BookingError) {
+              return Center(child: Text('Error: ${state.message}', style: AppTheme.bodyStyle.copyWith(color: AppTheme.errorRed)));
+            }
+            return const Center(child: Text('Failed to load tracking details.'));
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStatusCard(BookingEntity booking) {
+    Color badgeColor = AppTheme.accentGold;
+    String statusTitle = 'Booking Confirmed';
+    String statusSubtitle = 'Waiting for traveller to pick up parcel';
+    IconData statusIcon = Icons.offline_pin_outlined;
+
+    if (booking.status == 'picked_up') {
+      badgeColor = AppTheme.accentBlue;
+      statusTitle = 'Parcel Collected';
+      statusSubtitle = 'Traveller has picked up your parcel';
+      statusIcon = Icons.front_hand_outlined;
+    } else if (booking.status == 'in_transit') {
+      badgeColor = AppTheme.accentBlue;
+      statusTitle = 'In Transit';
+      statusSubtitle = 'Your parcel is moving towards the destination';
+      statusIcon = Icons.directions_bus;
+    } else if (booking.status == 'reached_destination') {
+      badgeColor = AppTheme.accentGold;
+      statusTitle = 'Reached Destination';
+      statusSubtitle = 'Parcel reached target city, waiting for receiver';
+      statusIcon = Icons.pin_drop_outlined;
+    } else if (booking.status == 'delivered') {
+      badgeColor = AppTheme.accentGreen;
+      statusTitle = 'Successfully Delivered';
+      statusSubtitle = 'Parcel handed over to receiver';
+      statusIcon = Icons.check_circle_outline;
+    } else if (booking.status == 'cancelled') {
+      badgeColor = AppTheme.errorRed;
+      statusTitle = 'Cancelled';
+      statusSubtitle = 'This booking has been cancelled';
+      statusIcon = Icons.cancel_outlined;
+    }
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: AppTheme.cardBg,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppTheme.borderColor),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'BOOKING ID: ${booking.id.substring(0, 10).toUpperCase()}',
+                style: AppTheme.labelStyle,
+              ),
+              Icon(statusIcon, color: badgeColor, size: 22),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Text(
+            statusTitle,
+            style: AppTheme.titleStyle.copyWith(color: badgeColor, fontSize: 22),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            statusSubtitle,
+            style: AppTheme.captionStyle,
+          ),
+          const Divider(color: AppTheme.borderColor, height: 28),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Item Description', style: AppTheme.captionStyle),
+                  const SizedBox(height: 4),
+                  Text(booking.parcelDescription, style: AppTheme.bodyStyle.copyWith(fontWeight: FontWeight.bold)),
+                ],
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text('Amount Paid', style: AppTheme.captionStyle),
+                  const SizedBox(height: 4),
+                  Text('₹${booking.totalAmount.toStringAsFixed(2)}', style: AppTheme.bodyStyle.copyWith(fontWeight: FontWeight.bold, color: AppTheme.accentGreen)),
+                ],
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildOtpKeyCard(BookingEntity booking) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppTheme.accentGold.withOpacity(0.08),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppTheme.accentGold.withOpacity(0.25), width: 1.5),
+      ),
+      child: Column(
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.key, color: AppTheme.accentGold, size: 20),
+              const SizedBox(width: 8),
+              Text(
+                'DELIVERY CONFIRMATION KEY',
+                style: AppTheme.labelStyle.copyWith(color: AppTheme.accentGold),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            booking.otp, // '1234'
+            style: AppTheme.titleStyle.copyWith(fontSize: 32, letterSpacing: 8, color: AppTheme.accentGold),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Share this static OTP with the receiver. They must give this to the traveller on parcel arrival to confirm delivery.',
+            style: AppTheme.captionStyle.copyWith(fontSize: 11),
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
+    );
+  }
+}

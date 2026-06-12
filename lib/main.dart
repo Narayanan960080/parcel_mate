@@ -1,0 +1,103 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:parcel_mate/core/theme/app_theme.dart';
+import 'package:parcel_mate/core/services/notification_service.dart';
+import 'package:parcel_mate/core/network/mock_database.dart';
+
+// Repositories
+import 'package:parcel_mate/features/auth/domain/repositories/auth_repository.dart';
+import 'package:parcel_mate/features/auth/data/repositories/auth_repository_impl.dart';
+import 'package:parcel_mate/features/trip/domain/repositories/trip_repository.dart';
+import 'package:parcel_mate/features/trip/data/repositories/trip_repository_impl.dart';
+import 'package:parcel_mate/features/booking/domain/repositories/booking_repository.dart';
+import 'package:parcel_mate/features/booking/data/repositories/booking_repository_impl.dart';
+import 'package:parcel_mate/features/chat/domain/repositories/chat_repository.dart';
+import 'package:parcel_mate/features/chat/data/repositories/chat_repository_impl.dart';
+
+// Blocs
+import 'package:parcel_mate/features/auth/presentation/blocs/auth_cubit.dart';
+import 'package:parcel_mate/features/trip/presentation/blocs/trip_cubit.dart';
+import 'package:parcel_mate/features/booking/presentation/blocs/booking_cubit.dart';
+import 'package:parcel_mate/features/chat/presentation/blocs/chat_cubit.dart';
+
+// Screens
+import 'package:parcel_mate/features/auth/presentation/screens/splash_screen.dart';
+import 'package:parcel_mate/features/auth/presentation/screens/login_screen.dart';
+import 'package:parcel_mate/features/shared/screens/main_shell.dart';
+import 'package:parcel_mate/features/booking/presentation/screens/my_bookings_screen.dart';
+
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // Gracefully initialize Firebase if configuration files are connected.
+  // Otherwise it prints status logs and runs in fallback mock mode.
+  try {
+    await Firebase.initializeApp();
+    debugPrint('Firebase initialized successfully.');
+  } catch (e) {
+    debugPrint('Firebase initialization failed: $e');
+    debugPrint('Falling back to high-fidelity In-Memory Mock Database mode.');
+  }
+
+  // Restore mock user session if available
+  await MockDatabase().initSession();
+
+  // Initialize notifications
+  final notificationService = NotificationService();
+  await notificationService.initialize();
+
+  runApp(const ParcelMateApp());
+}
+
+class ParcelMateApp extends StatelessWidget {
+  const ParcelMateApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MultiRepositoryProvider(
+      providers: [
+        RepositoryProvider<AuthRepository>(
+          create: (context) => AuthRepositoryImpl(),
+        ),
+        RepositoryProvider<TripRepository>(
+          create: (context) => TripRepositoryImpl(),
+        ),
+        RepositoryProvider<BookingRepository>(
+          create: (context) => BookingRepositoryImpl(),
+        ),
+        RepositoryProvider<ChatRepository>(
+          create: (context) => ChatRepositoryImpl(),
+        ),
+      ],
+      child: MultiBlocProvider(
+        providers: [
+          BlocProvider<AuthCubit>(
+            create: (context) => AuthCubit(context.read<AuthRepository>()),
+          ),
+          BlocProvider<TripCubit>(
+            create: (context) => TripCubit(context.read<TripRepository>()),
+          ),
+          BlocProvider<BookingCubit>(
+            create: (context) => BookingCubit(context.read<BookingRepository>()),
+          ),
+          BlocProvider<ChatCubit>(
+            create: (context) => ChatCubit(context.read<ChatRepository>()),
+          ),
+        ],
+        child: MaterialApp(
+          title: 'Parcel Mate',
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.darkTheme,
+          initialRoute: '/',
+          routes: {
+            '/': (context) => const SplashScreen(),
+            '/login': (context) => const LoginScreen(),
+            '/shell': (context) => const MainShell(),
+            '/my-bookings': (context) => const MyBookingsScreen(),
+          },
+        ),
+      ),
+    );
+  }
+}

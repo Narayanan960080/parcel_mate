@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "425856326100",
+    "project_id": "parcel-mate-app",
+    "storage_bucket": "parcel-mate-app.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:425856326100:android:15c5a2898a162f3f549e41",
+        "android_client_info": {
+          "package_name": "com.example.parcel_mate"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDEobqTIGsriehe7qGVDf8x5kKIzuKnv1k"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
