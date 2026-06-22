@@ -9,6 +9,7 @@ import '../core/widgets/snackbar_utils.dart';
 import '../core/network/mock_database.dart';
 import '../core/models/user_model.dart';
 import '../core/models/booking_model.dart';
+import '../../core/services/cities_service.dart';
 
 class AdminDashboardScreen extends StatefulWidget {
   const AdminDashboardScreen({super.key});
@@ -20,6 +21,7 @@ class AdminDashboardScreen extends StatefulWidget {
 class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   int _selectedTabIndex = 0;
   String _userSearchQuery = '';
+  String _citySearchQuery = '';
   String _orderStatusFilter = 'all';
   String _userRoleFilter = 'all';
   bool _isValidatingAuth = true;
@@ -54,6 +56,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           if (isActive == true) {
             _adminRole = doc.data()?['role'] ?? 'admin';
             _adminName = doc.data()?['name'] ?? 'Admin';
+            await CitiesService().initialize();
             setState(() => _isValidatingAuth = false);
           } else {
             await fb.FirebaseAuth.instance.signOut();
@@ -71,6 +74,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         } else {
           _adminRole = user.role;
           _adminName = user.name;
+          await CitiesService().initialize();
           setState(() => _isValidatingAuth = false);
         }
       }
@@ -193,8 +197,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 _sidebarItem(3, 'Payments & Withdrawals', Icons.account_balance_wallet_outlined, isDrawer),
                 _sidebarItem(4, 'Disputes Handling', Icons.gavel_outlined, isDrawer),
                 _sidebarItem(5, 'Support Queries', Icons.question_answer_outlined, isDrawer),
-                if (_adminRole == 'super_admin')
+                if (_adminRole == 'super_admin') ...[
                   _sidebarItem(6, 'Admin Management', Icons.security_outlined, isDrawer),
+                  _sidebarItem(7, 'Master Data Management', Icons.storage_outlined, isDrawer),
+                ],
               ],
             ),
           ),
@@ -408,6 +414,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         return 'Support & Help FAQ Tickets';
       case 6:
         return 'Admin Access Management';
+      case 7:
+        return 'Master Data Management';
       default:
         return 'Admin Dashboard';
     }
@@ -429,6 +437,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         return _buildSupportQueriesTab();
       case 6:
         return _buildAdminManagementTab();
+      case 7:
+        if (_adminRole != 'super_admin') {
+          return const Center(child: Text('Access Denied. Super Admin only.'));
+        }
+        return _buildMasterDataTab();
       default:
         return const Center(child: Text('Tab not implemented'));
     }
@@ -1795,6 +1808,353 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           color: isSuper ? Colors.redAccent : AppTheme.accentBlue,
         ),
       ),
+    );
+  }
+
+  // ────────────────────────────────────────────────────────
+  // TAB 7: MASTER DATA MANAGEMENT
+  // ────────────────────────────────────────────────────────
+  Widget _buildMasterDataTab() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final muted = isDark ? AppTheme.mutedText : AppTheme.lightMutedText;
+
+    final allCities = CitiesService().citiesDetailed;
+    var filteredCities = allCities;
+
+    if (_citySearchQuery.isNotEmpty) {
+      filteredCities = allCities.where((c) =>
+          (c['title'] ?? '').toLowerCase().contains(_citySearchQuery.toLowerCase()) ||
+          (c['id'] ?? '').toLowerCase().contains(_citySearchQuery.toLowerCase())).toList();
+    }
+
+    return Column(
+      children: [
+        // Action Header
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Expanded(
+              child: TextField(
+                onChanged: (val) => setState(() => _citySearchQuery = val.trim()),
+                decoration: InputDecoration(
+                  hintText: 'Search cities by display title or city ID...',
+                  prefixIcon: const Icon(Icons.search, color: AppTheme.accentBlue),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                ),
+              ),
+            ),
+            const SizedBox(width: 16),
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppTheme.accentGold,
+                foregroundColor: AppTheme.primaryBg,
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              ),
+              onPressed: _showAddCityDialog,
+              icon: const Icon(Icons.add),
+              label: const Text('Add City', style: TextStyle(fontWeight: FontWeight.bold)),
+            ),
+          ],
+        ),
+        const SizedBox(height: 24),
+        
+        // Cities Data Table
+        Expanded(
+          child: filteredCities.isEmpty
+              ? Center(child: Text('No cities found.', style: TextStyle(color: muted)))
+              : SingleChildScrollView(
+                  scrollDirection: Axis.vertical,
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: SizedBox(
+                      width: MediaQuery.of(context).size.width - (MediaQuery.of(context).size.width < 900 ? 50 : 340),
+                      child: DataTable(
+                        columns: const [
+                          DataColumn(label: Text('CITY ID')),
+                          DataColumn(label: Text('DISPLAY TITLE')),
+                          DataColumn(label: Text('ACTIONS')),
+                        ],
+                        rows: filteredCities.map((city) {
+                          final id = city['id'] ?? '';
+                          final title = city['title'] ?? '';
+
+                          return DataRow(
+                            cells: [
+                              DataCell(Text(id, style: const TextStyle(fontFamily: 'monospace', fontWeight: FontWeight.bold))),
+                              DataCell(Text(title)),
+                              DataCell(
+                                Row(
+                                  children: [
+                                    IconButton(
+                                      icon: const Icon(Icons.edit_outlined, color: AppTheme.accentBlue, size: 20),
+                                      onPressed: () => _showEditCityDialog(city),
+                                      tooltip: 'Edit City',
+                                    ),
+                                    IconButton(
+                                      icon: const Icon(Icons.delete_outline, color: Colors.redAccent, size: 20),
+                                      onPressed: () => _showDeleteCityConfirmation(city),
+                                      tooltip: 'Delete City',
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          );
+                        }).toList(),
+                      ),
+                    ),
+                  ),
+                ),
+        ),
+      ],
+    );
+  }
+
+  void _showAddCityDialog() {
+    final titleController = TextEditingController();
+    final formKey = GlobalKey<FormState>();
+    bool isSaving = false;
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (BuildContext context) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            final isDark = Theme.of(context).brightness == Brightness.dark;
+            
+            return AlertDialog(
+              backgroundColor: isDark ? AppTheme.cardBg : AppTheme.lightCardBg,
+              title: Text(
+                'Add New City',
+                style: TextStyle(
+                  color: isDark ? Colors.white : AppTheme.lightOnSurface,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              content: SizedBox(
+                width: 400,
+                child: Form(
+                  key: formKey,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      TextFormField(
+                        controller: titleController,
+                        decoration: const InputDecoration(
+                          labelText: 'CITY TITLE',
+                          hintText: 'e.g. சென்னை (Chennai)',
+                        ),
+                        validator: (v) => v == null || v.trim().isEmpty ? 'City title is required' : null,
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        'Note: The City ID will be generated automatically based on the English part of the name.',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: isDark ? Colors.white54 : Colors.black54,
+                          fontStyle: FontStyle.italic,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: isSaving ? null : () => Navigator.of(context).pop(),
+                  child: const Text('Cancel', style: TextStyle(color: Colors.grey)),
+                ),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppTheme.accentGold,
+                    foregroundColor: AppTheme.primaryBg,
+                  ),
+                  onPressed: isSaving
+                      ? null
+                      : () async {
+                          if (formKey.currentState!.validate()) {
+                            setDialogState(() => isSaving = true);
+                            try {
+                              await CitiesService().addCity(titleController.text.trim());
+                              if (!context.mounted) return;
+                              Navigator.of(context).pop();
+                              SnackBarUtils.showSuccess(context, 'City added successfully!');
+                              setState(() {});
+                            } catch (e) {
+                              setDialogState(() => isSaving = false);
+                              SnackBarUtils.showError(context, 'Failed to add city: $e');
+                            }
+                          }
+                        },
+                  child: isSaving
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.primaryBg),
+                        )
+                      : const Text('Add City', style: TextStyle(fontWeight: FontWeight.bold)),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  void _showEditCityDialog(Map<String, String> city) {
+    final titleController = TextEditingController(text: city['title']);
+    final formKey = GlobalKey<FormState>();
+    bool isSaving = false;
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (BuildContext context) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            final isDark = Theme.of(context).brightness == Brightness.dark;
+            
+            return AlertDialog(
+              backgroundColor: isDark ? AppTheme.cardBg : AppTheme.lightCardBg,
+              title: Text(
+                'Edit City',
+                style: TextStyle(
+                  color: isDark ? Colors.white : AppTheme.lightOnSurface,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              content: SizedBox(
+                width: 400,
+                child: Form(
+                  key: formKey,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Editing City ID: ${city['id']}',
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontFamily: 'monospace'),
+                      ),
+                      const SizedBox(height: 16),
+                      TextFormField(
+                        controller: titleController,
+                        decoration: const InputDecoration(
+                          labelText: 'CITY TITLE',
+                          hintText: 'e.g. சென்னை (Chennai)',
+                        ),
+                        validator: (v) => v == null || v.trim().isEmpty ? 'City title is required' : null,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: isSaving ? null : () => Navigator.of(context).pop(),
+                  child: const Text('Cancel', style: TextStyle(color: Colors.grey)),
+                ),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppTheme.accentGold,
+                    foregroundColor: AppTheme.primaryBg,
+                  ),
+                  onPressed: isSaving
+                      ? null
+                      : () async {
+                          if (formKey.currentState!.validate()) {
+                            setDialogState(() => isSaving = true);
+                            try {
+                              await CitiesService().updateCity(city['id']!, titleController.text.trim());
+                              if (!context.mounted) return;
+                              Navigator.of(context).pop();
+                              SnackBarUtils.showSuccess(context, 'City updated successfully!');
+                              setState(() {});
+                            } catch (e) {
+                              setDialogState(() => isSaving = false);
+                              SnackBarUtils.showError(context, 'Failed to update city: $e');
+                            }
+                          }
+                        },
+                  child: isSaving
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.primaryBg),
+                        )
+                      : const Text('Save Changes', style: TextStyle(fontWeight: FontWeight.bold)),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  void _showDeleteCityConfirmation(Map<String, String> city) {
+    bool isSaving = false;
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (BuildContext context) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            final isDark = Theme.of(context).brightness == Brightness.dark;
+            
+            return AlertDialog(
+              backgroundColor: isDark ? AppTheme.cardBg : AppTheme.lightCardBg,
+              title: Text(
+                'Delete City',
+                style: TextStyle(
+                  color: isDark ? Colors.white : AppTheme.lightOnSurface,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              content: Text(
+                'Are you sure you want to delete "${city['title']}"? This will remove it from the master list of cities.',
+                style: TextStyle(color: isDark ? Colors.white70 : AppTheme.lightMutedText),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: isSaving ? null : () => Navigator.of(context).pop(),
+                  child: const Text('Cancel', style: TextStyle(color: Colors.grey)),
+                ),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.redAccent,
+                    foregroundColor: Colors.white,
+                  ),
+                  onPressed: isSaving
+                      ? null
+                      : () async {
+                          setDialogState(() => isSaving = true);
+                          try {
+                            await CitiesService().deleteCity(city['id']!);
+                            if (!context.mounted) return;
+                            Navigator.of(context).pop();
+                            SnackBarUtils.showSuccess(context, 'City deleted successfully!');
+                            setState(() {});
+                          } catch (e) {
+                            setDialogState(() => isSaving = false);
+                            SnackBarUtils.showError(context, 'Failed to delete city: $e');
+                          }
+                        },
+                  child: isSaving
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                        )
+                      : const Text('Delete', style: TextStyle(fontWeight: FontWeight.bold)),
+                ),
+              ],
+            );
+          },
+        );
+      },
     );
   }
 }

@@ -9,6 +9,7 @@ import 'package:parcel_mate/core/widgets/custom_input.dart';
 import 'package:parcel_mate/core/services/storage_service.dart';
 import 'package:parcel_mate/features/auth/presentation/blocs/auth_cubit.dart';
 import 'package:parcel_mate/core/widgets/snackbar_utils.dart';
+import 'package:parcel_mate/core/services/cities_service.dart';
 
 class ProfileSetupScreen extends StatefulWidget {
   final String userId;
@@ -38,17 +39,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   String _photoUrl = '';
   bool _acceptedTerms = false;
 
-  final List<String> _cities = [
-    'தேன்காசி (Tenkasi)',
-    'திருநெல்வேலி (Tirunelveli)',
-    'சென்னை (Chennai)',
-    'பெங்களூரு (Bangalore)',
-    'கோயம்புத்தூர் (Coimbatore)',
-    'சேலம் (Salem)',
-    'மதுரை (Madurai)',
-    'கடையநல்லூர் (Kadayanallur)',
-    'திருச்சி (Trichy)'
-  ];
+  List<String> get _cities => CitiesService().cities;
 
   @override
   void initState() {

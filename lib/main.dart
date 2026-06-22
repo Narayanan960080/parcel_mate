@@ -6,6 +6,7 @@ import 'package:parcel_mate/core/theme/app_theme.dart';
 import 'package:parcel_mate/core/theme/theme_cubit.dart';
 import 'package:parcel_mate/core/services/notification_service.dart';
 import 'package:parcel_mate/core/network/mock_database.dart';
+import 'package:parcel_mate/core/services/cities_service.dart';
 
 // Repositories
 import 'package:parcel_mate/features/auth/domain/repositories/auth_repository.dart';
@@ -28,6 +29,9 @@ import 'package:parcel_mate/features/auth/presentation/screens/splash_screen.dar
 import 'package:parcel_mate/features/auth/presentation/screens/login_screen.dart';
 import 'package:parcel_mate/features/shared/screens/main_shell.dart';
 import 'package:parcel_mate/features/booking/presentation/screens/my_bookings_screen.dart';
+import 'package:parcel_mate/core/services/version_check_service.dart';
+import 'package:parcel_mate/features/shared/screens/maintenance_screen.dart';
+import 'package:parcel_mate/features/shared/screens/update_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -55,6 +59,10 @@ void main() async {
   final themeCubit = ThemeCubit();
   await themeCubit.loadTheme();
 
+  // Initialize CitiesService
+  final citiesService = CitiesService();
+  await citiesService.initialize();
+
   runApp(ParcelMateApp(themeCubit: themeCubit));
 }
 
@@ -77,6 +85,9 @@ class ParcelMateApp extends StatelessWidget {
         ),
         RepositoryProvider<ChatRepository>(
           create: (context) => ChatRepositoryImpl(),
+        ),
+        RepositoryProvider<VersionCheckService>(
+          create: (context) => VersionCheckService(),
         ),
       ],
       child: MultiBlocProvider(
@@ -109,6 +120,17 @@ class ParcelMateApp extends StatelessWidget {
                 '/login': (context) => const LoginScreen(),
                 '/shell': (context) => const MainShell(),
                 '/my-bookings': (context) => const MyBookingsScreen(),
+                '/update': (context) {
+                  final args = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>? ?? {};
+                  return UpdateScreen(
+                    isForceUpdate: args['isForceUpdate'] as bool? ?? false,
+                    latestVersion: args['latestVersion'] as String? ?? '38.2.1',
+                    minimumVersion: args['minimumVersion'] as String? ?? '37.0.0',
+                  );
+                },
+                '/maintenance': (context) => MaintenanceScreen(
+                  versionCheckService: context.read<VersionCheckService>(),
+                ),
               },
             );
           },

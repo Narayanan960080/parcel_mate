@@ -3,27 +3,36 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:parcel_mate/core/theme/app_theme.dart';
 import 'package:parcel_mate/core/widgets/custom_button.dart';
 import 'package:parcel_mate/features/booking/domain/entities/booking_entity.dart';
+import 'package:parcel_mate/features/booking/domain/repositories/booking_repository.dart';
 import 'package:parcel_mate/features/booking/presentation/blocs/booking_cubit.dart';
 import 'package:parcel_mate/features/booking/presentation/widgets/tracking_timeline.dart';
 import 'package:parcel_mate/features/chat/presentation/screens/chat_screen.dart';
 
-class TrackingScreen extends StatefulWidget {
+class TrackingScreen extends StatelessWidget {
   final String bookingId;
   const TrackingScreen({super.key, required this.bookingId});
 
   @override
-  State<TrackingScreen> createState() => _TrackingScreenState();
+  Widget build(BuildContext context) {
+    return BlocProvider<BookingCubit>(
+      create: (context) => BookingCubit(context.read<BookingRepository>())..watchBookingById(bookingId),
+      child: _TrackingScreenContent(bookingId: bookingId),
+    );
+  }
 }
 
-class _TrackingScreenState extends State<TrackingScreen> {
+class _TrackingScreenContent extends StatefulWidget {
+  final String bookingId;
+  const _TrackingScreenContent({required this.bookingId});
+
+  @override
+  State<_TrackingScreenContent> createState() => _TrackingScreenContentState();
+}
+
+class _TrackingScreenContentState extends State<_TrackingScreenContent> {
   @override
   void initState() {
     super.initState();
-    _loadBooking();
-  }
-
-  void _loadBooking() {
-    context.read<BookingCubit>().watchBookingById(widget.bookingId);
   }
 
   @override
@@ -221,9 +230,9 @@ class _TrackingScreenState extends State<TrackingScreen> {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppTheme.accentGold.withOpacity(0.08),
+        color: AppTheme.accentGold.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.accentGold.withOpacity(0.25), width: 1.5),
+        border: Border.all(color: AppTheme.accentGold.withValues(alpha: 0.25), width: 1.5),
       ),
       child: Column(
         children: [
@@ -259,9 +268,9 @@ class _TrackingScreenState extends State<TrackingScreen> {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppTheme.accentBlue.withOpacity(0.08),
+        color: AppTheme.accentBlue.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.accentBlue.withOpacity(0.25), width: 1.5),
+        border: Border.all(color: AppTheme.accentBlue.withValues(alpha: 0.25), width: 1.5),
       ),
       child: Column(
         children: [

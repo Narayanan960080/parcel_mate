@@ -5,18 +5,31 @@ import 'package:parcel_mate/core/widgets/custom_button.dart';
 import 'package:parcel_mate/core/widgets/shimmer_card.dart';
 import 'package:parcel_mate/features/auth/presentation/blocs/auth_cubit.dart';
 import 'package:parcel_mate/features/booking/domain/entities/booking_entity.dart';
+import 'package:parcel_mate/features/booking/domain/repositories/booking_repository.dart';
 import 'package:parcel_mate/features/booking/presentation/blocs/booking_cubit.dart';
 import 'package:parcel_mate/features/booking/presentation/screens/tracking_screen.dart';
 import 'package:parcel_mate/features/booking/presentation/widgets/upi_payment_sheet.dart';
 
-class MyBookingsScreen extends StatefulWidget {
+class MyBookingsScreen extends StatelessWidget {
   const MyBookingsScreen({super.key});
 
   @override
-  State<MyBookingsScreen> createState() => _MyBookingsScreenState();
+  Widget build(BuildContext context) {
+    return BlocProvider<BookingCubit>(
+      create: (context) => BookingCubit(context.read<BookingRepository>()),
+      child: const _MyBookingsScreenContent(),
+    );
+  }
 }
 
-class _MyBookingsScreenState extends State<MyBookingsScreen> {
+class _MyBookingsScreenContent extends StatefulWidget {
+  const _MyBookingsScreenContent();
+
+  @override
+  State<_MyBookingsScreenContent> createState() => _MyBookingsScreenContentState();
+}
+
+class _MyBookingsScreenContentState extends State<_MyBookingsScreenContent> {
   String _activeFilter = 'active';   // 'active' | 'completed' | 'cancelled'
   String _roleFilter   = 'sender';   // 'sender'  | 'traveller'
 
@@ -116,8 +129,8 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
       ),
       child: Row(
         children: [
-          Expanded(child: _roleToggleButton(context, 'Sent Parcels 📦', 'sender')),
-          Expanded(child: _roleToggleButton(context, 'Carry Tasks 🚌', 'traveller')),
+          Expanded(child: _roleToggleButton(context, 'Sent Parcels', 'sender')),
+          Expanded(child: _roleToggleButton(context, 'Carry Tasks', 'traveller')),
         ],
       ),
     );
@@ -127,6 +140,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
     final isDark     = Theme.of(context).brightness == Brightness.dark;
     final isSelected = _roleFilter == role;
     final muted      = isDark ? AppTheme.mutedText : AppTheme.lightMutedText;
+    final textColor   = isDark ? AppTheme.accentGold       : AppTheme.lightOnSurface;
 
     return GestureDetector(
       onTap: () {
@@ -149,7 +163,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
             label,
             style: Theme.of(context).textTheme.bodyLarge!.copyWith(
               fontWeight: FontWeight.bold,
-              color: isSelected ? AppTheme.accentGold : muted,
+              color: isSelected ? textColor: muted,
             ),
           ),
         ),

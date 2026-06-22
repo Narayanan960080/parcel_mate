@@ -6,18 +6,31 @@ import 'package:parcel_mate/core/widgets/custom_button.dart';
 import 'package:parcel_mate/core/widgets/shimmer_card.dart';
 import 'package:parcel_mate/features/auth/presentation/blocs/auth_cubit.dart';
 import 'package:parcel_mate/features/trip/domain/entities/trip_entity.dart';
+import 'package:parcel_mate/features/trip/domain/repositories/trip_repository.dart';
 import 'package:parcel_mate/features/trip/presentation/blocs/trip_cubit.dart';
 import 'package:parcel_mate/features/trip/presentation/screens/post_trip_screen.dart';
 import 'package:parcel_mate/features/trip/presentation/screens/trip_detail_screen.dart';
 
-class MyTripsScreen extends StatefulWidget {
+class MyTripsScreen extends StatelessWidget {
   const MyTripsScreen({super.key});
 
   @override
-  State<MyTripsScreen> createState() => _MyTripsScreenState();
+  Widget build(BuildContext context) {
+    return BlocProvider<TripCubit>(
+      create: (context) => TripCubit(context.read<TripRepository>()),
+      child: const _MyTripsScreenContent(),
+    );
+  }
 }
 
-class _MyTripsScreenState extends State<MyTripsScreen> {
+class _MyTripsScreenContent extends StatefulWidget {
+  const _MyTripsScreenContent();
+
+  @override
+  State<_MyTripsScreenContent> createState() => _MyTripsScreenContentState();
+}
+
+class _MyTripsScreenContentState extends State<_MyTripsScreenContent> {
   @override
   void initState() {
     super.initState();
@@ -305,12 +318,12 @@ class _MyTripsScreenState extends State<MyTripsScreen> {
                     Text(
                       'Manage Bookings',
                       style: Theme.of(context).textTheme.bodySmall!.copyWith(
-                        color: AppTheme.accentGold,
+                        color: Theme.of(context).primaryColor,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-                    const Icon(Icons.chevron_right,
-                        size: 16, color: AppTheme.accentGold),
+                    Icon(Icons.chevron_right,
+                        size: 16, color: Theme.of(context).primaryColor),
                   ],
                 ),
               ],

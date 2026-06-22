@@ -8,20 +8,34 @@ import 'package:parcel_mate/core/widgets/custom_button.dart';
 import 'package:parcel_mate/core/widgets/custom_input.dart';
 import 'package:parcel_mate/core/services/storage_service.dart';
 import 'package:parcel_mate/features/auth/presentation/blocs/auth_cubit.dart';
+import 'package:parcel_mate/features/booking/domain/repositories/booking_repository.dart';
 import 'package:parcel_mate/features/booking/presentation/blocs/booking_cubit.dart';
 import 'package:parcel_mate/features/booking/presentation/screens/tracking_screen.dart';
 import 'package:parcel_mate/features/trip/domain/entities/trip_entity.dart';
 import 'package:parcel_mate/core/widgets/snackbar_utils.dart';
 
-class BookingScreen extends StatefulWidget {
+class BookingScreen extends StatelessWidget {
   final TripEntity trip;
   const BookingScreen({super.key, required this.trip});
 
   @override
-  State<BookingScreen> createState() => _BookingScreenState();
+  Widget build(BuildContext context) {
+    return BlocProvider<BookingCubit>(
+      create: (context) => BookingCubit(context.read<BookingRepository>()),
+      child: _BookingScreenContent(trip: trip),
+    );
+  }
 }
 
-class _BookingScreenState extends State<BookingScreen> {
+class _BookingScreenContent extends StatefulWidget {
+  final TripEntity trip;
+  const _BookingScreenContent({required this.trip});
+
+  @override
+  State<_BookingScreenContent> createState() => _BookingScreenContentState();
+}
+
+class _BookingScreenContentState extends State<_BookingScreenContent> {
   final _formKey = GlobalKey<FormState>();
   final _descriptionController = TextEditingController();
   final _pickupController = TextEditingController();

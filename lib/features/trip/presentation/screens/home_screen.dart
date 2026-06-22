@@ -6,34 +6,38 @@ import 'package:parcel_mate/core/widgets/custom_button.dart';
 import 'package:parcel_mate/core/widgets/shimmer_card.dart';
 import 'package:parcel_mate/features/auth/presentation/blocs/auth_cubit.dart';
 import 'package:parcel_mate/features/trip/domain/entities/trip_entity.dart';
+import 'package:parcel_mate/features/trip/domain/repositories/trip_repository.dart';
 import 'package:parcel_mate/features/trip/presentation/blocs/trip_cubit.dart';
 import 'package:parcel_mate/features/booking/presentation/screens/booking_screen.dart';
+import 'package:parcel_mate/core/services/cities_service.dart';
 
-class HomeScreen extends StatefulWidget {
+class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
   @override
-  State<HomeScreen> createState() => _HomeScreenState();
+  Widget build(BuildContext context) {
+    return BlocProvider<TripCubit>(
+      create: (context) => TripCubit(context.read<TripRepository>()),
+      child: const _HomeScreenContent(),
+    );
+  }
 }
 
-class _HomeScreenState extends State<HomeScreen> {
-  final _fromSearchController = TextEditingController();
-  final _toSearchController   = TextEditingController();
+class _HomeScreenContent extends StatefulWidget {
+  const _HomeScreenContent();
 
-  String _dateFilter  = 'all'; // 'all' | 'today' | 'tomorrow' | 'week'
+  @override
+  State<_HomeScreenContent> createState() => _HomeScreenContentState();
+}
+
+class _HomeScreenContentState extends State<_HomeScreenContent> {
+  final _fromSearchController = TextEditingController();
+  final _toSearchController = TextEditingController();
+
+  String _dateFilter = 'all'; // 'all' | 'today' | 'tomorrow' | 'week'
   DateTime? _selectedDate;
 
-  final List<String> _cities = [
-    'தேன்காசி (Tenkasi)',
-    'திருநெல்வேலி (Tirunelveli)',
-    'சென்னை (Chennai)',
-    'பெங்களூரு (Bangalore)',
-    'கோயம்புத்தூர் (Coimbatore)',
-    'சேலம் (Salem)',
-    'மதுரை (Madurai)',
-    'கடையநல்லூர் (Kadayanallur)',
-    'திருச்சி (Trichy)',
-  ];
+  List<String> get _cities => CitiesService().cities;
 
   @override
   void initState() {
@@ -56,18 +60,18 @@ class _HomeScreenState extends State<HomeScreen> {
       filterDate = DateTime.now().add(const Duration(days: 1));
     }
     context.read<TripCubit>().watchTrips(
-          fromCity: _fromSearchController.text,
-          toCity: _toSearchController.text,
-          date: filterDate ?? _selectedDate,
-        );
+      fromCity: _fromSearchController.text,
+      toCity: _toSearchController.text,
+      date: filterDate ?? _selectedDate,
+    );
   }
 
   void _clearSearch() {
     _fromSearchController.clear();
     _toSearchController.clear();
     setState(() {
-      _dateFilter    = 'all';
-      _selectedDate  = null;
+      _dateFilter = 'all';
+      _selectedDate = null;
     });
     _searchTrips();
   }
@@ -113,32 +117,38 @@ class _HomeScreenState extends State<HomeScreen> {
                       }
 
                       if (_dateFilter == 'week') {
-                        final now     = DateTime.now();
+                        final now = DateTime.now();
                         final weekEnd = now.add(const Duration(days: 7));
                         filteredTrips = filteredTrips
-                            .where((t) =>
-                                t.travelDate.isAfter(
-                                    now.subtract(const Duration(days: 1))) &&
-                                t.travelDate.isBefore(weekEnd))
+                            .where(
+                              (t) =>
+                                  t.travelDate.isAfter(
+                                    now.subtract(const Duration(days: 1)),
+                                  ) &&
+                                  t.travelDate.isBefore(weekEnd),
+                            )
                             .toList();
                       }
 
-                      if (filteredTrips.isEmpty) return _buildEmptyState(context);
+                      if (filteredTrips.isEmpty)
+                        return _buildEmptyState(context);
 
                       return ListView.builder(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 24.0, vertical: 12.0),
+                          horizontal: 24.0,
+                          vertical: 12.0,
+                        ),
                         itemCount: filteredTrips.length,
                         itemBuilder: (context, index) =>
                             _buildTripCard(context, filteredTrips[index]),
                       );
                     } else if (state is TripError) {
                       return Center(
-                        child: Text('Error: ${state.message}',
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodyLarge!
-                                .copyWith(color: AppTheme.errorRed)),
+                        child: Text(
+                          'Error: ${state.message}',
+                          style: Theme.of(context).textTheme.bodyLarge!
+                              .copyWith(color: AppTheme.errorRed),
+                        ),
                       );
                     }
                     return _buildEmptyState(context);
@@ -154,9 +164,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
   // ── Search card ────────────────────────────────────────────────────────────
   Widget _buildSearchSection(BuildContext context) {
-    final isDark    = Theme.of(context).brightness == Brightness.dark;
-    final cardBg    = isDark ? AppTheme.cardBg      : AppTheme.lightCardBg;
-    final border    = isDark ? AppTheme.borderColor : AppTheme.lightBorderColor;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final cardBg = isDark ? AppTheme.cardBg : AppTheme.lightCardBg;
+    final border = isDark ? AppTheme.borderColor : AppTheme.lightBorderColor;
 
     return Container(
       padding: const EdgeInsets.all(20),
@@ -187,8 +197,11 @@ class _HomeScreenState extends State<HomeScreen> {
                     color: AppTheme.accentGold.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: const Icon(Icons.compare_arrows,
-                      color: AppTheme.accentGold, size: 18),
+                  child: const Icon(
+                    Icons.compare_arrows,
+                    color: AppTheme.accentGold,
+                    size: 18,
+                  ),
                 ),
               ),
               Expanded(
@@ -233,7 +246,9 @@ class _HomeScreenState extends State<HomeScreen> {
   }) {
     showModalBottomSheet(
       context: context,
-      backgroundColor: Theme.of(context).brightness == Brightness.dark ? AppTheme.cardBg : AppTheme.lightCardBg,
+      backgroundColor: Theme.of(context).brightness == Brightness.dark
+          ? AppTheme.cardBg
+          : AppTheme.lightCardBg,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -251,7 +266,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   width: 50,
                   height: 5,
                   decoration: BoxDecoration(
-                    color: isDark ? AppTheme.borderColor : AppTheme.lightBorderColor,
+                    color: isDark
+                        ? AppTheme.borderColor
+                        : AppTheme.lightBorderColor,
                     borderRadius: BorderRadius.circular(10),
                   ),
                 ),
@@ -259,7 +276,10 @@ class _HomeScreenState extends State<HomeScreen> {
               const SizedBox(height: 20),
               Text(
                 title,
-                style: Theme.of(ctx).textTheme.titleLarge!.copyWith(color: AppTheme.accentGold, fontSize: 18),
+                style: Theme.of(ctx).textTheme.titleLarge!.copyWith(
+                  color: AppTheme.accentGold,
+                  fontSize: 18,
+                ),
               ),
               const SizedBox(height: 16),
               Flexible(
@@ -267,7 +287,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   shrinkWrap: true,
                   itemCount: _cities.length,
                   separatorBuilder: (c, i) => Divider(
-                    color: isDark ? AppTheme.borderColor : AppTheme.lightBorderColor,
+                    color: isDark
+                        ? AppTheme.borderColor
+                        : AppTheme.lightBorderColor,
                     height: 1,
                   ),
                   itemBuilder: (context, index) {
@@ -278,12 +300,21 @@ class _HomeScreenState extends State<HomeScreen> {
                       title: Text(
                         city,
                         style: Theme.of(context).textTheme.bodyLarge!.copyWith(
-                          color: isSelected ? AppTheme.accentGold : (isDark ? Colors.white : AppTheme.lightOnSurface),
-                          fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                          color: isSelected
+                              ? AppTheme.accentGold
+                              : (isDark
+                                    ? Colors.white
+                                    : AppTheme.lightOnSurface),
+                          fontWeight: isSelected
+                              ? FontWeight.bold
+                              : FontWeight.normal,
                         ),
                       ),
-                      trailing: isSelected 
-                          ? const Icon(Icons.check_circle, color: AppTheme.accentGold) 
+                      trailing: isSelected
+                          ? const Icon(
+                              Icons.check_circle,
+                              color: AppTheme.accentGold,
+                            )
                           : null,
                       onTap: () {
                         setState(() {
@@ -310,14 +341,18 @@ class _HomeScreenState extends State<HomeScreen> {
     required String hint,
     required IconData icon,
   }) {
-    final isDark     = Theme.of(context).brightness == Brightness.dark;
-    final inputBg    = isDark ? AppTheme.inputBg      : AppTheme.lightCardBg;
-    final border     = isDark ? AppTheme.borderColor  : AppTheme.lightBorderColor;
-    final iconColor  = isDark ? AppTheme.accentBlue   : AppTheme.lightLabelCaps;
-    final textStyle  = Theme.of(context).textTheme.bodyLarge;
-
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final inputBg = isDark ? AppTheme.inputBg : AppTheme.lightCardBg;
+    final border = isDark ? AppTheme.borderColor : AppTheme.lightBorderColor;
+    final iconColor = isDark ? AppTheme.accentBlue : AppTheme.lightLabelCaps;
+    final textStyle = Theme.of(context).textTheme.bodyLarge;
+    final textColor   = isDark ?  Colors.white       : AppTheme.lightOnSurface;
     return InkWell(
-      onTap: () => _showCityPicker(context, controller: controller, title: 'Select $hint'),
+      onTap: () => _showCityPicker(
+        context,
+        controller: controller,
+        title: 'Select $hint',
+      ),
       borderRadius: BorderRadius.circular(10),
       child: Container(
         height: 48,
@@ -337,12 +372,12 @@ class _HomeScreenState extends State<HomeScreen> {
                 style: textStyle!.copyWith(
                   color: controller.text.isEmpty
                       ? (isDark ? AppTheme.mutedText : AppTheme.lightHintText)
-                      : AppTheme.accentGold,
+                      :textColor ,
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
             ),
-            const Icon(Icons.arrow_drop_down, color: AppTheme.accentGold),
+             Icon(Icons.arrow_drop_down, color: textColor),
           ],
         ),
       ),
@@ -367,16 +402,18 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _datePill(BuildContext context, String label, String code) {
-    final isDark      = Theme.of(context).brightness == Brightness.dark;
-    final isSelected  = _dateFilter == code;
-    final inactiveBg  = isDark ? AppTheme.cardBg      : AppTheme.lightCardBg;
-    final inactiveBdr = isDark ? AppTheme.borderColor : AppTheme.lightBorderColor;
-    final inactiveText= isDark ? Colors.white         : AppTheme.lightOnSurface;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isSelected = _dateFilter == code;
+    final inactiveBg = isDark ? AppTheme.cardBg : AppTheme.lightCardBg;
+    final inactiveBdr = isDark
+        ? AppTheme.borderColor
+        : AppTheme.lightBorderColor;
+    final inactiveText = isDark ? Colors.white : AppTheme.lightOnSurface;
 
     return GestureDetector(
       onTap: () {
         setState(() {
-          _dateFilter   = code;
+          _dateFilter = code;
           _selectedDate = null;
         });
         _searchTrips();
@@ -388,7 +425,8 @@ class _HomeScreenState extends State<HomeScreen> {
           color: isSelected ? AppTheme.accentGold : inactiveBg,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-              color: isSelected ? AppTheme.accentGold : inactiveBdr),
+            color: isSelected ? AppTheme.accentGold : inactiveBdr,
+          ),
         ),
         child: Text(
           label,
@@ -402,28 +440,30 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _dateCustomPickerPill(BuildContext context) {
-    final isDark      = Theme.of(context).brightness == Brightness.dark;
-    final isSelected  = _selectedDate != null;
-    final label       = isSelected
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isSelected = _selectedDate != null;
+    final label = isSelected
         ? DateFormat('dd MMM').format(_selectedDate!)
         : 'Select Date 📅';
-    final inactiveBg  = isDark ? AppTheme.cardBg      : AppTheme.lightCardBg;
-    final inactiveBdr = isDark ? AppTheme.borderColor : AppTheme.lightBorderColor;
-    final inactiveText= isDark ? Colors.white         : AppTheme.lightOnSurface;
+    final inactiveBg = isDark ? AppTheme.cardBg : AppTheme.lightCardBg;
+    final inactiveBdr = isDark
+        ? AppTheme.borderColor
+        : AppTheme.lightBorderColor;
+    final inactiveText = isDark ? Colors.white : AppTheme.lightOnSurface;
 
     return GestureDetector(
       onTap: () async {
         final picked = await showDatePicker(
           context: context,
           initialDate: DateTime.now(),
-          firstDate:   DateTime.now(),
-          lastDate:    DateTime.now().add(const Duration(days: 60)),
+          firstDate: DateTime.now(),
+          lastDate: DateTime.now().add(const Duration(days: 60)),
           builder: (context, child) => Theme(
             data: Theme.of(context).copyWith(
               colorScheme: const ColorScheme.dark(
-                primary:   AppTheme.accentGold,
+                primary: AppTheme.accentGold,
                 onPrimary: AppTheme.primaryBg,
-                surface:   AppTheme.cardBg,
+                surface: AppTheme.cardBg,
                 onSurface: Colors.white,
               ),
             ),
@@ -433,7 +473,7 @@ class _HomeScreenState extends State<HomeScreen> {
         if (picked != null) {
           setState(() {
             _selectedDate = picked;
-            _dateFilter   = 'custom';
+            _dateFilter = 'custom';
           });
           _searchTrips();
         }
@@ -445,7 +485,8 @@ class _HomeScreenState extends State<HomeScreen> {
           color: isSelected ? AppTheme.accentGold : inactiveBg,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-              color: isSelected ? AppTheme.accentGold : inactiveBdr),
+            color: isSelected ? AppTheme.accentGold : inactiveBdr,
+          ),
         ),
         child: Text(
           label,
@@ -460,10 +501,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
   // ── Empty state ────────────────────────────────────────────────────────────
   Widget _buildEmptyState(BuildContext context) {
-    final isDark   = Theme.of(context).brightness == Brightness.dark;
-    final iconBg   = isDark ? AppTheme.cardBg      : AppTheme.lightEmptyIconBg;
-    final border   = isDark ? AppTheme.borderColor : AppTheme.lightBorderColor;
-    final iconClr  = isDark ? AppTheme.mutedText   : AppTheme.lightEmptyIconColor;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final iconBg = isDark ? AppTheme.cardBg : AppTheme.lightEmptyIconBg;
+    final border = isDark ? AppTheme.borderColor : AppTheme.lightBorderColor;
+    final iconClr = isDark ? AppTheme.mutedText : AppTheme.lightEmptyIconColor;
 
     return Center(
       child: SingleChildScrollView(
@@ -484,9 +525,9 @@ class _HomeScreenState extends State<HomeScreen> {
             const SizedBox(height: 24),
             Text(
               'No Trips Found',
-              style: Theme.of(context).textTheme.titleLarge!.copyWith(
-                color: AppTheme.accentGold,
-              ),
+              style: Theme.of(
+                context,
+              ).textTheme.titleLarge!.copyWith(color: AppTheme.accentGold),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 8),
@@ -509,16 +550,16 @@ class _HomeScreenState extends State<HomeScreen> {
 
   // ── Trip card ──────────────────────────────────────────────────────────────
   Widget _buildTripCard(BuildContext context, TripEntity trip) {
-    final isDark   = Theme.of(context).brightness == Brightness.dark;
-    final cardBg   = isDark ? AppTheme.cardBg      : AppTheme.lightCardBg;
-    final border   = isDark ? AppTheme.borderColor : AppTheme.lightBorderColor;
-    final muted    = isDark ? AppTheme.mutedText   : AppTheme.lightMutedText;
-    final onSurf   = isDark ? Colors.white         : AppTheme.lightOnSurface;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final cardBg = isDark ? AppTheme.cardBg : AppTheme.lightCardBg;
+    final border = isDark ? AppTheme.borderColor : AppTheme.lightBorderColor;
+    final muted = isDark ? AppTheme.mutedText : AppTheme.lightMutedText;
+    final onSurf = isDark ? Colors.white : AppTheme.lightOnSurface;
     final priceClr = isDark ? AppTheme.accentGreen : AppTheme.lightAccentGreen;
 
     IconData modeIcon = Icons.directions_bus;
     if (trip.travelMode == 'train') modeIcon = Icons.train;
-    if (trip.travelMode == 'car')   modeIcon = Icons.directions_car;
+    if (trip.travelMode == 'car') modeIcon = Icons.directions_car;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
@@ -539,7 +580,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 children: [
                   CircleAvatar(
                     radius: 20,
-                    backgroundColor: AppTheme.accentGold.withValues(alpha: 0.15),
+                    backgroundColor: AppTheme.accentGold.withValues(
+                      alpha: 0.15,
+                    ),
                     child: Text(
                       trip.travellerName.isNotEmpty
                           ? trip.travellerName[0].toUpperCase()
@@ -556,22 +599,23 @@ class _HomeScreenState extends State<HomeScreen> {
                     children: [
                       Text(
                         trip.travellerName,
-                        style: Theme.of(context)
-                            .textTheme
-                            .bodyLarge!
-                            .copyWith(fontWeight: FontWeight.bold, color: onSurf),
+                        style: Theme.of(context).textTheme.bodyLarge!.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: onSurf,
+                        ),
                       ),
                       const SizedBox(height: 2),
                       Row(
                         children: [
-                          const Icon(Icons.star,
-                              color: AppTheme.accentGold, size: 14),
+                          const Icon(
+                            Icons.star,
+                            color: AppTheme.accentGold,
+                            size: 14,
+                          ),
                           const SizedBox(width: 4),
                           Text(
                             '${trip.travellerRating.toStringAsFixed(1)} Rating',
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodySmall!
+                            style: Theme.of(context).textTheme.bodySmall!
                                 .copyWith(fontWeight: FontWeight.bold),
                           ),
                         ],
@@ -600,14 +644,18 @@ class _HomeScreenState extends State<HomeScreen> {
               const SizedBox(width: 6),
               Text(
                 DateFormat('dd MMM yyyy').format(trip.travelDate),
-                style: Theme.of(context).textTheme.bodySmall!.copyWith(color: muted),
+                style: Theme.of(
+                  context,
+                ).textTheme.bodySmall!.copyWith(color: muted),
               ),
               const SizedBox(width: 16),
               Icon(Icons.access_time, size: 14, color: muted),
               const SizedBox(width: 6),
               Text(
                 trip.departureTime,
-                style: Theme.of(context).textTheme.bodySmall!.copyWith(color: muted),
+                style: Theme.of(
+                  context,
+                ).textTheme.bodySmall!.copyWith(color: muted),
               ),
             ],
           ),
@@ -619,7 +667,9 @@ class _HomeScreenState extends State<HomeScreen> {
               Expanded(
                 child: Text(
                   trip.departurePoint,
-                  style: Theme.of(context).textTheme.bodySmall!.copyWith(color: muted),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodySmall!.copyWith(color: muted),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -644,7 +694,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   Text(
                     '${trip.slotsAvailable} Slots Available',
                     style: Theme.of(context).textTheme.bodySmall!.copyWith(
-                      color: isDark ? AppTheme.accentBlue : AppTheme.lightLabelCaps,
+                      color: isDark
+                          ? AppTheme.accentBlue
+                          : AppTheme.lightLabelCaps,
                     ),
                   ),
                 ],

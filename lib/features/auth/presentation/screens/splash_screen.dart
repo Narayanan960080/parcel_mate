@@ -2,6 +2,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:parcel_mate/core/theme/app_theme.dart';
+import 'package:parcel_mate/core/services/version_check_service.dart';
 import 'package:parcel_mate/features/auth/presentation/blocs/auth_cubit.dart';
 import 'package:parcel_mate/features/auth/presentation/screens/profile_setup_screen.dart';
 
@@ -33,7 +34,7 @@ class ParticlePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     for (var p in particles) {
       final paint = Paint()
-        ..color = AppTheme.accentBlue.withOpacity(p.opacity)
+        ..color = AppTheme.accentBlue.withValues(alpha: p.opacity)
         ..style = PaintingStyle.fill;
       canvas.drawCircle(Offset(p.x, p.y), p.size, paint);
     }
@@ -159,9 +160,41 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
     super.dispose();
   }
 
-  void _checkRedirect() {
+  Future<void> _checkRedirect() async {
     if (!_animationFinished) return;
     if (!mounted) return;
+    
+    // Perform version and maintenance checks first
+    final versionService = context.read<VersionCheckService>();
+    await versionService.initialize();
+    final status = await versionService.checkVersionStatus();
+    
+    if (!mounted) return;
+    
+    if (status == VersionStatus.maintenance) {
+      Navigator.of(context).pushReplacementNamed('/maintenance');
+      return;
+    } else if (status == VersionStatus.forceUpdate) {
+      Navigator.of(context).pushReplacementNamed(
+        '/update',
+        arguments: {
+          'isForceUpdate': true,
+          'latestVersion': versionService.latestVersion,
+          'minimumVersion': versionService.minimumVersion,
+        },
+      );
+      return;
+    } else if (status == VersionStatus.flexibleUpdate) {
+      Navigator.of(context).pushReplacementNamed(
+        '/update',
+        arguments: {
+          'isForceUpdate': false,
+          'latestVersion': versionService.latestVersion,
+          'minimumVersion': versionService.minimumVersion,
+        },
+      );
+      return;
+    }
     
     final authState = context.read<AuthCubit>().state;
     if (authState is AuthAuthenticated) {
@@ -304,10 +337,10 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                                           height: 140,
                                           decoration: BoxDecoration(
                                             shape: BoxShape.circle,
-                                            color: AppTheme.accentGold.withOpacity(opacity2.clamp(0.0, 1.0)),
+                                            color: AppTheme.accentGold.withValues(alpha: opacity2.clamp(0.0, 1.0)),
                                             boxShadow: [
                                               BoxShadow(
-                                                color: AppTheme.accentGold.withOpacity((opacity2 * 0.5).clamp(0.0, 1.0)),
+                                                color: AppTheme.accentGold.withValues(alpha: (opacity2 * 0.5).clamp(0.0, 1.0)),
                                                 blurRadius: 30,
                                                 spreadRadius: 10,
                                               )
@@ -323,10 +356,10 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                                           height: 120,
                                           decoration: BoxDecoration(
                                             shape: BoxShape.circle,
-                                            color: AppTheme.accentGold.withOpacity(opacity1.clamp(0.0, 1.0)),
+                                            color: AppTheme.accentGold.withValues(alpha: opacity1.clamp(0.0, 1.0)),
                                             boxShadow: [
                                               BoxShadow(
-                                                color: AppTheme.accentGold.withOpacity((opacity1 * 0.5).clamp(0.0, 1.0)),
+                                                color: AppTheme.accentGold.withValues(alpha: (opacity1 * 0.5).clamp(0.0, 1.0)),
                                                 blurRadius: 20,
                                                 spreadRadius: 5,
                                               )
@@ -344,12 +377,12 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                                     color: AppTheme.cardBg,
                                     shape: BoxShape.circle,
                                     border: Border.all(
-                                      color: AppTheme.accentGold.withOpacity(0.4),
+                                      color: AppTheme.accentGold.withValues(alpha: 0.4),
                                       width: 2.5,
                                     ),
                                     boxShadow: [
                                       BoxShadow(
-                                        color: AppTheme.accentGold.withOpacity(0.15),
+                                        color: AppTheme.accentGold.withValues(alpha: 0.15),
                                         blurRadius: 15,
                                         spreadRadius: 2,
                                       )

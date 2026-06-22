@@ -4,17 +4,39 @@ import 'package:intl/intl.dart';
 import 'package:parcel_mate/core/theme/app_theme.dart';
 import 'package:parcel_mate/core/widgets/custom_button.dart';
 import 'package:parcel_mate/features/booking/domain/entities/booking_entity.dart';
+import 'package:parcel_mate/features/booking/domain/repositories/booking_repository.dart';
 import 'package:parcel_mate/features/booking/presentation/blocs/booking_cubit.dart';
 import 'package:parcel_mate/features/trip/domain/entities/trip_entity.dart';
+import 'package:parcel_mate/features/trip/domain/repositories/trip_repository.dart';
 import 'package:parcel_mate/features/trip/presentation/blocs/trip_cubit.dart';
 import 'package:parcel_mate/features/chat/presentation/screens/chat_screen.dart';
 
-class TripDetailScreen extends StatefulWidget {
+class TripDetailScreen extends StatelessWidget {
   final String tripId;
   const TripDetailScreen({super.key, required this.tripId});
 
   @override
-  State<TripDetailScreen> createState() => _TripDetailScreenState();
+  Widget build(BuildContext context) {
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider<TripCubit>(
+          create: (context) => TripCubit(context.read<TripRepository>())..watchTripById(tripId),
+        ),
+        BlocProvider<BookingCubit>(
+          create: (context) => BookingCubit(context.read<BookingRepository>())..watchBookingsForTrip(tripId),
+        ),
+      ],
+      child: _TripDetailScreenContent(tripId: tripId),
+    );
+  }
+}
+
+class _TripDetailScreenContent extends StatefulWidget {
+  final String tripId;
+  const _TripDetailScreenContent({required this.tripId});
+
+  @override
+  State<_TripDetailScreenContent> createState() => _TripDetailScreenContentState();
 }
 
 class _ProfileHeader extends StatelessWidget {
@@ -47,13 +69,12 @@ class _ProfileHeader extends StatelessWidget {
   }
 }
 
-class _TripDetailScreenState extends State<TripDetailScreen> {
+class _TripDetailScreenContentState extends State<_TripDetailScreenContent> {
   final _otpController = TextEditingController();
 
   @override
   void initState() {
     super.initState();
-    _loadDetails();
   }
 
   void _loadDetails() {

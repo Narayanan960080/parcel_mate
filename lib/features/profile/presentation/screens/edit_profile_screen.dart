@@ -8,8 +8,9 @@ import 'package:parcel_mate/core/widgets/custom_button.dart';
 import 'package:parcel_mate/core/widgets/custom_input.dart';
 import 'package:parcel_mate/core/services/storage_service.dart';
 import 'package:parcel_mate/features/auth/presentation/blocs/auth_cubit.dart';
-import 'package:parcel_mate/core/widgets/snackbar_utils.dart';
 import 'package:parcel_mate/features/auth/domain/entities/user_entity.dart';
+import 'package:parcel_mate/core/services/cities_service.dart';
+import 'package:parcel_mate/core/widgets/snackbar_utils.dart';
 
 class EditProfileScreen extends StatefulWidget {
   final UserEntity user;
@@ -35,17 +36,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   bool _isUploadingPhoto = false;
   bool _isSaving = false;
 
-  final List<String> _cities = [
-    'தேன்காசி (Tenkasi)',
-    'திருநெல்வேலி (Tirunelveli)',
-    'சென்னை (Chennai)',
-    'பெங்களூரு (Bangalore)',
-    'கோயம்புத்தூர் (Coimbatore)',
-    'சேலம் (Salem)',
-    'மதுரை (Madurai)',
-    'கடையநல்லூர் (Kadayanallur)',
-    'திருச்சி (Trichy)'
-  ];
+  late final List<String> _cities;
 
   @override
   void initState() {
@@ -55,6 +46,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     _pincodeController.text = widget.user.pincode;
     _panController.text = widget.user.panNumber;
     
+    _cities = List.from(CitiesService().cities);
     // Ensure selected city is part of the list, otherwise default to null
     if (_cities.contains(widget.user.city)) {
       _selectedCity = widget.user.city;

@@ -216,7 +216,7 @@ class AppTheme {
       bottomNavigationBarTheme: BottomNavigationBarThemeData(
         backgroundColor: lightCardBg,
         selectedItemColor: lightAccentGold,
-        unselectedItemColor: lightHintText,
+        unselectedItemColor: lightOnSurface,
         elevation: 0,
         selectedLabelStyle: GoogleFonts.poppins(
           fontWeight: FontWeight.w600,
