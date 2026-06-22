@@ -7,6 +7,7 @@ import 'package:parcel_mate/core/widgets/custom_input.dart';
 import 'package:parcel_mate/features/auth/presentation/blocs/auth_cubit.dart';
 import 'package:parcel_mate/features/trip/domain/entities/trip_entity.dart';
 import 'package:parcel_mate/features/trip/presentation/blocs/trip_cubit.dart';
+import 'package:parcel_mate/core/widgets/snackbar_utils.dart';
 
 class PostTripScreen extends StatefulWidget {
   final bool isTab; // Whether it is displayed as a primary tab
@@ -107,27 +108,19 @@ class _PostTripScreenState extends State<PostTripScreen> {
   void _submitTrip() {
     if (_formKey.currentState!.validate()) {
       if (_fromCity == null || _toCity == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Please select From and To cities'), backgroundColor: AppTheme.errorRed),
-        );
+        SnackBarUtils.showError(context, 'Please select From and To cities');
         return;
       }
       if (_fromCity == _toCity) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Source and Destination cities cannot be the same'), backgroundColor: AppTheme.errorRed),
-        );
+        SnackBarUtils.showError(context, 'Source and Destination cities cannot be the same');
         return;
       }
       if (_selectedDate == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Please pick a travel date'), backgroundColor: AppTheme.errorRed),
-        );
+        SnackBarUtils.showError(context, 'Please pick a travel date');
         return;
       }
       if (_selectedTime == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Please select departure time'), backgroundColor: AppTheme.errorRed),
-        );
+        SnackBarUtils.showError(context, 'Please select departure time');
         return;
       }
 
@@ -154,7 +147,7 @@ class _PostTripScreenState extends State<PostTripScreen> {
   void _showSuccessBottomSheet(TripEntity trip) {
     showModalBottomSheet(
       context: context,
-      backgroundColor: AppTheme.cardBg,
+      backgroundColor: Theme.of(context).brightness == Brightness.dark ? AppTheme.cardBg : AppTheme.lightCardBg,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -224,6 +217,82 @@ class _PostTripScreenState extends State<PostTripScreen> {
     );
   }
 
+  void _showCityPicker({required bool isFrom}) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Theme.of(context).brightness == Brightness.dark ? AppTheme.cardBg : AppTheme.lightCardBg,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) {
+        final isDark = Theme.of(ctx).brightness == Brightness.dark;
+        final currentSelection = isFrom ? _fromCity : _toCity;
+        return Padding(
+          padding: const EdgeInsets.all(24.0),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 50,
+                  height: 5,
+                  decoration: BoxDecoration(
+                    color: isDark ? AppTheme.borderColor : AppTheme.lightBorderColor,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+              Text(
+                isFrom ? 'Select Origin City' : 'Select Destination City',
+                style: Theme.of(ctx).textTheme.titleLarge!.copyWith(color: AppTheme.accentGold, fontSize: 18),
+              ),
+              const SizedBox(height: 16),
+              Flexible(
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  itemCount: _cities.length,
+                  separatorBuilder: (c, i) => Divider(
+                    color: isDark ? AppTheme.borderColor : AppTheme.lightBorderColor,
+                    height: 1,
+                  ),
+                  itemBuilder: (context, index) {
+                    final city = _cities[index];
+                    final isSelected = currentSelection == city;
+                    return ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(
+                        city,
+                        style: Theme.of(context).textTheme.bodyLarge!.copyWith(
+                          color: isSelected ? AppTheme.accentGold : (isDark ? Colors.white : AppTheme.lightOnSurface),
+                          fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                        ),
+                      ),
+                      trailing: isSelected 
+                          ? const Icon(Icons.check_circle, color: AppTheme.accentGold) 
+                          : null,
+                      onTap: () {
+                        setState(() {
+                          if (isFrom) {
+                            _fromCity = city;
+                          } else {
+                            _toCity = city;
+                          }
+                        });
+                        Navigator.pop(ctx);
+                      },
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return BlocListener<TripCubit, TripState>(
@@ -242,9 +311,7 @@ class _PostTripScreenState extends State<PostTripScreen> {
           });
           _showSuccessBottomSheet(state.trip);
         } else if (state is TripError) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(state.message), backgroundColor: AppTheme.errorRed),
-          );
+          SnackBarUtils.showError(context, state.message);
         }
       },
       child: Scaffold(
@@ -267,17 +334,39 @@ class _PostTripScreenState extends State<PostTripScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('FROM', style: AppTheme.labelStyle),
+                            Text('FROM', style: Theme.of(context).textTheme.labelLarge!.copyWith(fontSize: 11, letterSpacing: 0.8, color: Theme.of(context).brightness == Brightness.dark ? AppTheme.accentBlue : AppTheme.lightLabelCaps)),
                             const SizedBox(height: 8),
-                            DropdownButtonFormField<String>(
-                              value: _fromCity,
-                              dropdownColor: AppTheme.cardBg,
-                              hint: Text('Origin', style: AppTheme.captionStyle),
-                              decoration: _dropdownDecoration(),
-                              items: _cities.map((city) {
-                                return DropdownMenuItem(value: city, child: Text(city, overflow: TextOverflow.ellipsis));
-                              }).toList(),
-                              onChanged: (val) => setState(() => _fromCity = val),
+                            InkWell(
+                              onTap: () => _showCityPicker(isFrom: true),
+                              borderRadius: BorderRadius.circular(10),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                                decoration: BoxDecoration(
+                                  color: Theme.of(context).brightness == Brightness.dark ? AppTheme.inputBg : AppTheme.lightCardBg,
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(
+                                    color: Theme.of(context).brightness == Brightness.dark ? AppTheme.borderColor : AppTheme.lightBorderColor,
+                                    width: 1.5,
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        _fromCity ?? 'Origin',
+                                        style: Theme.of(context).textTheme.bodyLarge!.copyWith(
+                                          color: _fromCity == null 
+                                              ? (Theme.of(context).brightness == Brightness.dark ? AppTheme.mutedText : AppTheme.lightHintText)
+                                              : AppTheme.accentGold,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    ),
+                                    const Icon(Icons.keyboard_arrow_down, color: AppTheme.accentGold, size: 20),
+                                  ],
+                                ),
+                              ),
                             ),
                           ],
                         ),
@@ -289,17 +378,39 @@ class _PostTripScreenState extends State<PostTripScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('TO', style: AppTheme.labelStyle),
+                            Text('TO', style: Theme.of(context).textTheme.labelLarge!.copyWith(fontSize: 11, letterSpacing: 0.8, color: Theme.of(context).brightness == Brightness.dark ? AppTheme.accentBlue : AppTheme.lightLabelCaps)),
                             const SizedBox(height: 8),
-                            DropdownButtonFormField<String>(
-                              value: _toCity,
-                              dropdownColor: AppTheme.cardBg,
-                              hint: Text('Destination', style: AppTheme.captionStyle),
-                              decoration: _dropdownDecoration(),
-                              items: _cities.map((city) {
-                                return DropdownMenuItem(value: city, child: Text(city, overflow: TextOverflow.ellipsis));
-                              }).toList(),
-                              onChanged: (val) => setState(() => _toCity = val),
+                            InkWell(
+                              onTap: () => _showCityPicker(isFrom: false),
+                              borderRadius: BorderRadius.circular(10),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                                decoration: BoxDecoration(
+                                  color: Theme.of(context).brightness == Brightness.dark ? AppTheme.inputBg : AppTheme.lightCardBg,
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(
+                                    color: Theme.of(context).brightness == Brightness.dark ? AppTheme.borderColor : AppTheme.lightBorderColor,
+                                    width: 1.5,
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        _toCity ?? 'Destination',
+                                        style: Theme.of(context).textTheme.bodyLarge!.copyWith(
+                                          color: _toCity == null 
+                                              ? (Theme.of(context).brightness == Brightness.dark ? AppTheme.mutedText : AppTheme.lightHintText)
+                                              : AppTheme.accentGold,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    ),
+                                    const Icon(Icons.keyboard_arrow_down, color: AppTheme.accentGold, size: 20),
+                                  ],
+                                ),
+                              ),
                             ),
                           ],
                         ),
@@ -353,7 +464,7 @@ class _PostTripScreenState extends State<PostTripScreen> {
                   const SizedBox(height: 24),
 
                   // Travel Mode toggle buttons
-                  Text('TRAVEL MODE', style: AppTheme.labelStyle),
+                  Text('TRAVEL MODE', style: Theme.of(context).textTheme.labelLarge!.copyWith(fontSize: 11, letterSpacing: 0.8, color: Theme.of(context).brightness == Brightness.dark ? AppTheme.accentBlue : AppTheme.lightLabelCaps)),
                   const SizedBox(height: 10),
                   Row(
                     children: [
@@ -373,9 +484,9 @@ class _PostTripScreenState extends State<PostTripScreen> {
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('SLOTS AVAILABLE', style: AppTheme.labelStyle),
+                          Text('SLOTS AVAILABLE', style: Theme.of(context).textTheme.labelLarge!.copyWith(fontSize: 11, letterSpacing: 0.8, color: Theme.of(context).brightness == Brightness.dark ? AppTheme.accentBlue : AppTheme.lightLabelCaps)),
                           const SizedBox(height: 4),
-                          Text('Number of parcels you can carry', style: AppTheme.captionStyle),
+                          Text('Number of parcels you can carry', style: Theme.of(context).textTheme.bodySmall),
                         ],
                       ),
                       Row(
@@ -389,7 +500,7 @@ class _PostTripScreenState extends State<PostTripScreen> {
                             padding: const EdgeInsets.symmetric(horizontal: 16.0),
                             child: Text(
                               '$_slotsAvailable',
-                              style: AppTheme.titleStyle.copyWith(fontSize: 20, color: AppTheme.accentGold),
+                              style: Theme.of(context).textTheme.titleLarge!.copyWith(fontSize: 20, color: AppTheme.accentGold),
                             ),
                           ),
                           _counterButton(Icons.add, () {
@@ -431,38 +542,47 @@ class _PostTripScreenState extends State<PostTripScreen> {
                   const SizedBox(height: 32),
 
                   // Potential Earnings Highlight Card
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      color: AppTheme.cardBg,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppTheme.accentGreen.withOpacity(0.3), width: 1.5),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'YOUR MAX EARNINGS',
-                              style: AppTheme.labelStyle.copyWith(color: AppTheme.accentGreen),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              'Calculated for $_slotsAvailable slots booked',
-                              style: AppTheme.captionStyle,
-                            ),
-                          ],
-                        ),
-                        Text(
-                          '₹${_totalEarnings.toStringAsFixed(0)}',
-                          style: AppTheme.titleStyle.copyWith(fontSize: 24, color: AppTheme.accentGreen),
-                        ),
-                      ],
-                    ),
-                  ),
+                  Builder(builder: (context) {
+                    final isDark  = Theme.of(context).brightness == Brightness.dark;
+                    final cardBg  = isDark ? AppTheme.cardBg      : AppTheme.lightSuccessBg;
+                    final bdrClr  = isDark ? AppTheme.accentGreen.withValues(alpha: 0.3) : AppTheme.lightSuccessBorder;
+                    final txtClr  = isDark ? AppTheme.accentGreen : AppTheme.lightAccentGreen;
+                    final lblClr  = isDark ? AppTheme.accentBlue  : AppTheme.lightLabelCaps;
+                    return Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(20),
+                      decoration: BoxDecoration(
+                        color: cardBg,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: bdrClr, width: 1.5),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'YOUR MAX EARNINGS',
+                                style: Theme.of(context).textTheme.labelLarge!.copyWith(
+                                  fontSize: 11, letterSpacing: 0.8, color: txtClr,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                'Calculated for $_slotsAvailable slots booked',
+                                style: Theme.of(context).textTheme.bodySmall!.copyWith(color: lblClr),
+                              ),
+                            ],
+                          ),
+                          Text(
+                            '₹${_totalEarnings.toStringAsFixed(0)}',
+                            style: Theme.of(context).textTheme.titleLarge!.copyWith(fontSize: 24, color: txtClr),
+                          ),
+                        ],
+                      ),
+                    );
+                  }),
                   const SizedBox(height: 32),
 
                   BlocBuilder<TripCubit, TripState>(
@@ -483,14 +603,17 @@ class _PostTripScreenState extends State<PostTripScreen> {
     );
   }
 
-  InputDecoration _dropdownDecoration() {
+  InputDecoration _dropdownDecoration(BuildContext context) {
+    final isDark   = Theme.of(context).brightness == Brightness.dark;
+    final fillClr  = isDark ? AppTheme.inputBg      : AppTheme.lightCardBg;
+    final bdrClr   = isDark ? AppTheme.borderColor  : AppTheme.lightBorderColor;
     return InputDecoration(
       filled: true,
-      fillColor: AppTheme.inputBg,
+      fillColor: fillClr,
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: AppTheme.borderColor, width: 1.5),
+        borderSide: BorderSide(color: bdrClr, width: 1.5),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
@@ -501,51 +624,66 @@ class _PostTripScreenState extends State<PostTripScreen> {
 
   Widget _modeButton(String mode, IconData icon, String label) {
     final isSelected = _travelMode == mode;
-    return InkWell(
-      onTap: () => setState(() => _travelMode = mode),
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        decoration: BoxDecoration(
-          color: isSelected ? AppTheme.accentGold : AppTheme.inputBg,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(
-            color: isSelected ? AppTheme.accentGold : AppTheme.borderColor,
-            width: 1.5,
+    return Builder(builder: (context) {
+      final isDark      = Theme.of(context).brightness == Brightness.dark;
+      final inactiveBg  = isDark ? AppTheme.inputBg      : AppTheme.lightCardBg;
+      final inactiveBdr = isDark ? AppTheme.borderColor  : AppTheme.lightBorderColor;
+      final inactiveIcn = isDark ? AppTheme.accentBlue   : AppTheme.lightLabelCaps;
+      final inactiveTxt = isDark ? Colors.white          : AppTheme.lightOnSurface;
+      final selectedTxt = isDark ? AppTheme.primaryBg    : AppTheme.lightOnSurface;
+      return InkWell(
+        onTap: () => setState(() => _travelMode = mode),
+        borderRadius: BorderRadius.circular(10),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          decoration: BoxDecoration(
+            color: isSelected ? AppTheme.accentGold : inactiveBg,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: isSelected ? AppTheme.accentGold : inactiveBdr,
+              width: 1.5,
+            ),
+          ),
+          child: Column(
+            children: [
+              Icon(
+                icon,
+                color: isSelected ? selectedTxt : inactiveIcn,
+                size: 24,
+              ),
+              const SizedBox(height: 6),
+              Text(
+                label,
+                style: Theme.of(context).textTheme.bodySmall!.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: isSelected ? selectedTxt : inactiveTxt,
+                ),
+              ),
+            ],
           ),
         ),
-        child: Column(
-          children: [
-            Icon(
-              icon,
-              color: isSelected ? AppTheme.primaryBg : AppTheme.accentBlue,
-              size: 24,
-            ),
-            const SizedBox(height: 6),
-            Text(
-              label,
-              style: AppTheme.captionStyle.copyWith(
-                fontWeight: FontWeight.bold,
-                color: isSelected ? AppTheme.primaryBg : Colors.white,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
+      );
+    });
   }
 
   Widget _counterButton(IconData icon, VoidCallback onTap) {
-    return InkWell(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(8),
-        decoration: BoxDecoration(
-          color: AppTheme.inputBg,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: AppTheme.borderColor, width: 1.5),
+    return Builder(builder: (context) {
+      final isDark = Theme.of(context).brightness == Brightness.dark;
+      final bg     = isDark ? AppTheme.inputBg      : AppTheme.lightCardBg;
+      final bdr    = isDark ? AppTheme.borderColor  : AppTheme.lightBorderColor;
+      return InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(10),
+        child: Container(
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: bg,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: bdr, width: 1.5),
+          ),
+          child: Icon(icon, color: AppTheme.accentGold, size: 20),
         ),
-        child: Icon(icon, color: AppTheme.accentGold, size: 20),
-      ),
-    );
+      );
+    });
   }
 }

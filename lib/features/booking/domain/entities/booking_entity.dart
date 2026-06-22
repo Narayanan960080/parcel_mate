@@ -14,7 +14,8 @@ class BookingEntity {
   final double platformFee;
   final double totalAmount;
   final String status; // 'pending' | 'confirmed' | 'picked_up' | 'in_transit' | 'delivered' | 'cancelled'
-  final String otp; // static '123456' for now
+  final String otp; 
+  final String pickupOtp;
   final String parcelPhoto;
   final DateTime createdAt;
   final DateTime? deliveredAt;
@@ -36,6 +37,7 @@ class BookingEntity {
     required this.totalAmount,
     required this.status,
     required this.otp,
+    required this.pickupOtp,
     required this.parcelPhoto,
     required this.createdAt,
     this.deliveredAt,
@@ -58,6 +60,7 @@ class BookingEntity {
     double? totalAmount,
     String? status,
     String? otp,
+    String? pickupOtp,
     String? parcelPhoto,
     DateTime? createdAt,
     DateTime? deliveredAt,
@@ -79,6 +82,7 @@ class BookingEntity {
       totalAmount: totalAmount ?? this.totalAmount,
       status: status ?? this.status,
       otp: otp ?? this.otp,
+      pickupOtp: pickupOtp ?? this.pickupOtp,
       parcelPhoto: parcelPhoto ?? this.parcelPhoto,
       createdAt: createdAt ?? this.createdAt,
       deliveredAt: deliveredAt ?? this.deliveredAt,

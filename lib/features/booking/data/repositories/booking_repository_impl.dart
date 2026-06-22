@@ -6,18 +6,13 @@ import 'package:parcel_mate/features/booking/data/models/booking_model.dart';
 import 'package:parcel_mate/features/booking/domain/entities/booking_entity.dart';
 import 'package:parcel_mate/features/booking/domain/repositories/booking_repository.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:parcel_mate/core/config/app_config.dart';
 
 class BookingRepositoryImpl implements BookingRepository {
   FirebaseFirestore get _firestore => FirebaseFirestore.instance;
   final MockDatabase _mockDb = MockDatabase();
 
-  bool get _isFirebaseAvailable {
-    try {
-      return Firebase.apps.isNotEmpty;
-    } catch (_) {
-      return false;
-    }
-  }
+  bool get _isFirebaseAvailable => AppConfig.isFirebaseAvailable;
 
   @override
   Future<void> createBooking(BookingEntity booking) async {
@@ -130,15 +125,17 @@ class BookingRepositoryImpl implements BookingRepository {
 
   @override
   Future<bool> verifyDeliveryOtp(String bookingId, String otp) async {
-    if (otp != '123456') {
-      return false;
-    }
     if (!_isFirebaseAvailable) {
       return await _mockDb.mockVerifyDeliveryOtp(bookingId, otp);
     }
     try {
       final doc = await _firestore.collection('bookings').doc(bookingId).get();
       if (!doc.exists) return false;
+      
+      final storedOtp = doc.get('otp') as String;
+      if (otp.trim() != storedOtp.trim()) {
+        return false;
+      }
       
       final travellerId = doc.get('travellerId') as String;
       
@@ -149,6 +146,30 @@ class BookingRepositoryImpl implements BookingRepository {
       
       await _firestore.collection('users').doc(travellerId).update({
         'totalDeliveries': FieldValue.increment(1),
+      });
+      
+      return true;
+    } catch (e) {
+      throw FirestoreFailure(e.toString());
+    }
+  }
+
+  @override
+  Future<bool> verifyPickupOtp(String bookingId, String otp) async {
+    if (!_isFirebaseAvailable) {
+      return await _mockDb.mockVerifyPickupOtp(bookingId, otp);
+    }
+    try {
+      final doc = await _firestore.collection('bookings').doc(bookingId).get();
+      if (!doc.exists) return false;
+      
+      final storedPickupOtp = doc.get('pickupOtp') as String;
+      if (otp.trim() != storedPickupOtp.trim()) {
+        return false;
+      }
+      
+      await _firestore.collection('bookings').doc(bookingId).update({
+        'status': 'picked_up',
       });
       
       return true;

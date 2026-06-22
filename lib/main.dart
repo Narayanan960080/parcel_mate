@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:parcel_mate/firebase_options.dart';
 import 'package:parcel_mate/core/theme/app_theme.dart';
+import 'package:parcel_mate/core/theme/theme_cubit.dart';
 import 'package:parcel_mate/core/services/notification_service.dart';
 import 'package:parcel_mate/core/network/mock_database.dart';
 
@@ -33,7 +35,9 @@ void main() async {
   // Gracefully initialize Firebase if configuration files are connected.
   // Otherwise it prints status logs and runs in fallback mock mode.
   try {
-    await Firebase.initializeApp();
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
     debugPrint('Firebase initialized successfully.');
   } catch (e) {
     debugPrint('Firebase initialization failed: $e');
@@ -47,11 +51,16 @@ void main() async {
   final notificationService = NotificationService();
   await notificationService.initialize();
 
-  runApp(const ParcelMateApp());
+  // Load persisted theme preference before app starts
+  final themeCubit = ThemeCubit();
+  await themeCubit.loadTheme();
+
+  runApp(ParcelMateApp(themeCubit: themeCubit));
 }
 
 class ParcelMateApp extends StatelessWidget {
-  const ParcelMateApp({super.key});
+  final ThemeCubit themeCubit;
+  const ParcelMateApp({super.key, required this.themeCubit});
 
   @override
   Widget build(BuildContext context) {
@@ -72,6 +81,7 @@ class ParcelMateApp extends StatelessWidget {
       ],
       child: MultiBlocProvider(
         providers: [
+          BlocProvider<ThemeCubit>.value(value: themeCubit),
           BlocProvider<AuthCubit>(
             create: (context) => AuthCubit(context.read<AuthRepository>()),
           ),
@@ -85,16 +95,22 @@ class ParcelMateApp extends StatelessWidget {
             create: (context) => ChatCubit(context.read<ChatRepository>()),
           ),
         ],
-        child: MaterialApp(
-          title: 'Parcel Mate',
-          debugShowCheckedModeBanner: false,
-          theme: AppTheme.darkTheme,
-          initialRoute: '/',
-          routes: {
-            '/': (context) => const SplashScreen(),
-            '/login': (context) => const LoginScreen(),
-            '/shell': (context) => const MainShell(),
-            '/my-bookings': (context) => const MyBookingsScreen(),
+        child: BlocBuilder<ThemeCubit, ThemeState>(
+          builder: (context, themeState) {
+            return MaterialApp(
+              title: 'Parcel Mate',
+              debugShowCheckedModeBanner: false,
+              theme: AppTheme.lightTheme,
+              darkTheme: AppTheme.darkTheme,
+              themeMode: themeState.themeMode, // ThemeMode.system by default; overridden by Settings toggle
+              initialRoute: '/',
+              routes: {
+                '/': (context) => const SplashScreen(),
+                '/login': (context) => const LoginScreen(),
+                '/shell': (context) => const MainShell(),
+                '/my-bookings': (context) => const MyBookingsScreen(),
+              },
+            );
           },
         ),
       ),

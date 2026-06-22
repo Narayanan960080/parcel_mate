@@ -33,14 +33,15 @@ class _MyTripsScreenState extends State<MyTripsScreen> {
 
   void _navigateToPostTrip() {
     Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (context) => const PostTripScreen(),
-      ),
+      MaterialPageRoute(builder: (context) => const PostTripScreen()),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final cardBg = isDark ? AppTheme.cardBg : AppTheme.lightCardBg;
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('My Posted Trips'),
@@ -48,16 +49,14 @@ class _MyTripsScreenState extends State<MyTripsScreen> {
           IconButton(
             icon: const Icon(Icons.refresh, color: AppTheme.accentGold),
             onPressed: _loadTrips,
-          )
+          ),
         ],
       ),
       body: SafeArea(
         child: RefreshIndicator(
-          onRefresh: () async {
-            _loadTrips();
-          },
+          onRefresh: () async => _loadTrips(),
           color: AppTheme.accentGold,
-          backgroundColor: AppTheme.cardBg,
+          backgroundColor: cardBg,
           child: BlocBuilder<TripCubit, TripState>(
             builder: (context, state) {
               if (state is TripLoading) {
@@ -67,26 +66,25 @@ class _MyTripsScreenState extends State<MyTripsScreen> {
                 );
               } else if (state is TripsLoaded) {
                 final trips = state.trips;
-                if (trips.isEmpty) {
-                  return _buildEmptyState();
-                }
+                if (trips.isEmpty) return _buildEmptyState(context);
                 return ListView.builder(
                   padding: const EdgeInsets.all(24.0),
                   itemCount: trips.length,
-                  itemBuilder: (context, index) {
-                    final trip = trips[index];
-                    return _buildTripCard(trip);
-                  },
+                  itemBuilder: (context, index) =>
+                      _buildTripCard(context, trips[index]),
                 );
               } else if (state is TripError) {
                 return Center(
                   child: Text(
                     'Error: ${state.message}',
-                    style: AppTheme.bodyStyle.copyWith(color: AppTheme.errorRed),
+                    style: Theme.of(context)
+                        .textTheme
+                        .bodyLarge!
+                        .copyWith(color: AppTheme.errorRed),
                   ),
                 );
               }
-              return _buildEmptyState();
+              return _buildEmptyState(context);
             },
           ),
         ),
@@ -94,12 +92,24 @@ class _MyTripsScreenState extends State<MyTripsScreen> {
       floatingActionButton: FloatingActionButton(
         onPressed: _navigateToPostTrip,
         backgroundColor: AppTheme.accentGold,
-        child: const Icon(Icons.add, color: AppTheme.primaryBg, size: 28),
+        child: Icon(
+          Icons.add,
+          color: Theme.of(context).brightness == Brightness.dark
+              ? AppTheme.primaryBg
+              : Colors.white,
+          size: 28,
+        ),
       ),
     );
   }
 
-  Widget _buildEmptyState() {
+  // ── Empty state ────────────────────────────────────────────────────────────
+  Widget _buildEmptyState(BuildContext context) {
+    final isDark  = Theme.of(context).brightness == Brightness.dark;
+    final iconBg  = isDark ? AppTheme.cardBg      : AppTheme.lightEmptyIconBg;
+    final border  = isDark ? AppTheme.borderColor : AppTheme.lightBorderColor;
+    final iconClr = isDark ? AppTheme.mutedText   : AppTheme.lightEmptyIconColor;
+
     return Center(
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -110,25 +120,25 @@ class _MyTripsScreenState extends State<MyTripsScreen> {
             Container(
               padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
-                color: AppTheme.cardBg,
+                color: iconBg,
                 shape: BoxShape.circle,
-                border: Border.all(color: AppTheme.borderColor),
+                border: Border.all(color: border, width: 0.5),
               ),
-              child: const Icon(
-                Icons.directions_bus_outlined,
-                size: 64,
-                color: AppTheme.mutedText,
-              ),
+              child: Icon(Icons.directions_bus_outlined,
+                  size: 64, color: iconClr),
             ),
             const SizedBox(height: 24),
             Text(
               'No Trips Posted Yet',
-              style: AppTheme.titleStyle.copyWith(color: AppTheme.accentGold),
+              style: Theme.of(context)
+                  .textTheme
+                  .titleLarge!
+                  .copyWith(color: AppTheme.accentGold),
             ),
             const SizedBox(height: 8),
             Text(
               'Post your upcoming travel routes and start earning by carrying parcels.',
-              style: AppTheme.captionStyle,
+              style: Theme.of(context).textTheme.bodySmall,
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 32),
@@ -143,45 +153,65 @@ class _MyTripsScreenState extends State<MyTripsScreen> {
     );
   }
 
-  Widget _buildTripCard(TripEntity trip) {
-    // Mode icon selector
-    IconData modeIcon = Icons.directions_bus;
-    if (trip.travelMode == 'train') {
-      modeIcon = Icons.train;
-    } else if (trip.travelMode == 'car') {
-      modeIcon = Icons.directions_car;
+  // ── Trip card ──────────────────────────────────────────────────────────────
+  Widget _buildTripCard(BuildContext context, TripEntity trip) {
+    final isDark  = Theme.of(context).brightness == Brightness.dark;
+    final cardBg  = isDark ? AppTheme.cardBg      : AppTheme.lightCardBg;
+    final border  = isDark ? AppTheme.borderColor : AppTheme.lightBorderColor;
+    final muted   = isDark ? AppTheme.mutedText   : AppTheme.lightMutedText;
+    final onSurf  = isDark ? Colors.white         : AppTheme.lightOnSurface;
+    final priceClr= isDark ? AppTheme.accentGreen : AppTheme.lightAccentGreen;
+
+    // ── Status badge colours ─────────────────────────────────────────────────
+    // Reference: IN TRANSIT = gold bg / dark-gold text; COMPLETED = green bg / dark-green text
+    Color badgeBg, badgeText, badgeBorder;
+    switch (trip.status) {
+      case 'in_transit':
+        badgeBg     = isDark ? AppTheme.accentGold.withValues(alpha: 0.15)  : AppTheme.lightBadgeTransitBg;
+        badgeText   = isDark ? AppTheme.accentGold                           : AppTheme.lightBadgeTransitText;
+        badgeBorder = isDark ? AppTheme.accentGold.withValues(alpha: 0.3)   : AppTheme.lightBadgeTransitBg;
+        break;
+      case 'completed':
+        badgeBg     = isDark ? AppTheme.accentGreen.withValues(alpha: 0.15) : AppTheme.lightBadgeDoneBg;
+        badgeText   = isDark ? AppTheme.accentGreen                          : AppTheme.lightBadgeDoneText;
+        badgeBorder = isDark ? AppTheme.accentGreen.withValues(alpha: 0.3)  : AppTheme.lightBadgeDoneBg;
+        break;
+      case 'cancelled':
+        badgeBg     = AppTheme.errorRed.withValues(alpha: isDark ? 0.15 : 0.1);
+        badgeText   = AppTheme.errorRed;
+        badgeBorder = AppTheme.errorRed.withValues(alpha: 0.3);
+        break;
+      default: // active / open
+        badgeBg     = isDark ? AppTheme.accentGold.withValues(alpha: 0.1)   : AppTheme.lightBadgeTransitBg;
+        badgeText   = isDark ? AppTheme.accentGold                           : AppTheme.lightBadgeTransitText;
+        badgeBorder = isDark ? AppTheme.accentGold.withValues(alpha: 0.2)   : AppTheme.lightBadgeTransitBg;
     }
 
-    Color statusColor = AppTheme.accentGold;
-    if (trip.status == 'in_transit') {
-      statusColor = AppTheme.accentBlue;
-    } else if (trip.status == 'completed') {
-      statusColor = AppTheme.accentGreen;
-    } else if (trip.status == 'cancelled') {
-      statusColor = AppTheme.errorRed;
-    }
+    IconData modeIcon = Icons.directions_bus;
+    if (trip.travelMode == 'train') modeIcon = Icons.train;
+    if (trip.travelMode == 'car')   modeIcon = Icons.directions_car;
 
     final totalSlots = trip.slotsAvailable + trip.slotsBooked;
 
     return InkWell(
-      onTap: () {
-        Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (context) => TripDetailScreen(tripId: trip.id),
-          ),
-        );
-      },
+      borderRadius: BorderRadius.circular(16),
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (context) => TripDetailScreen(tripId: trip.id),
+        ),
+      ),
       child: Container(
         margin: const EdgeInsets.only(bottom: 16),
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: AppTheme.cardBg,
+          color: cardBg,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppTheme.borderColor),
+          border: Border.all(color: border, width: 0.5),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // ── Header: mode icon + status badge + price ──────────────────
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -190,59 +220,83 @@ class _MyTripsScreenState extends State<MyTripsScreen> {
                     Icon(modeIcon, color: AppTheme.accentGold, size: 20),
                     const SizedBox(width: 8),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 4),
                       decoration: BoxDecoration(
-                        color: statusColor.withOpacity(0.15),
+                        color: badgeBg,
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: statusColor.withOpacity(0.3)),
+                        border: Border.all(color: badgeBorder),
                       ),
                       child: Text(
                         trip.status.replaceAll('_', ' ').toUpperCase(),
-                        style: AppTheme.labelStyle.copyWith(color: statusColor, fontSize: 10),
+                        style: Theme.of(context).textTheme.labelLarge!.copyWith(
+                          color: badgeText,
+                          fontSize: 10,
+                        ),
                       ),
                     ),
                   ],
                 ),
                 Text(
                   '₹${trip.pricePerParcel.toStringAsFixed(0)} / parcel',
-                  style: AppTheme.titleStyle.copyWith(fontSize: 16, color: AppTheme.accentGreen),
+                  style: Theme.of(context).textTheme.titleLarge!.copyWith(
+                    fontSize: 16,
+                    color: priceClr,
+                  ),
                 ),
               ],
             ),
             const SizedBox(height: 16),
+            // ── Route ─────────────────────────────────────────────────────
             Text(
               '${trip.fromCity} ➔ ${trip.toCity}',
-              style: AppTheme.bodyStyle.copyWith(fontWeight: FontWeight.bold, fontSize: 16),
+              style: Theme.of(context).textTheme.bodyLarge!.copyWith(
+                fontWeight: FontWeight.bold,
+                fontSize: 16,
+                color: onSurf,
+              ),
             ),
             const SizedBox(height: 8),
+            // ── Date + time ───────────────────────────────────────────────
             Row(
               children: [
-                const Icon(Icons.calendar_today, size: 14, color: AppTheme.mutedText),
+                Icon(Icons.calendar_today, size: 14, color: muted),
                 const SizedBox(width: 6),
                 Text(
                   DateFormat('dd MMM yyyy').format(trip.travelDate),
-                  style: AppTheme.captionStyle,
+                  style: Theme.of(context)
+                      .textTheme
+                      .bodySmall!
+                      .copyWith(color: muted),
                 ),
                 const SizedBox(width: 16),
-                const Icon(Icons.access_time, size: 14, color: AppTheme.mutedText),
+                Icon(Icons.access_time, size: 14, color: muted),
                 const SizedBox(width: 6),
                 Text(
                   trip.departureTime,
-                  style: AppTheme.captionStyle,
+                  style: Theme.of(context)
+                      .textTheme
+                      .bodySmall!
+                      .copyWith(color: muted),
                 ),
               ],
             ),
-            const Divider(color: AppTheme.borderColor, height: 24),
+            Divider(color: border, height: 24),
+            // ── Slots + manage ────────────────────────────────────────────
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Row(
                   children: [
-                    const Icon(Icons.card_travel, size: 16, color: AppTheme.accentBlue),
+                    Icon(Icons.card_travel, size: 16,
+                        color: isDark ? AppTheme.accentBlue : AppTheme.lightLabelCaps),
                     const SizedBox(width: 6),
                     Text(
                       'Slots Booked: ${trip.slotsBooked} / $totalSlots',
-                      style: AppTheme.captionStyle.copyWith(fontWeight: FontWeight.bold),
+                      style: Theme.of(context).textTheme.bodySmall!.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: muted,
+                      ),
                     ),
                   ],
                 ),
@@ -250,12 +304,13 @@ class _MyTripsScreenState extends State<MyTripsScreen> {
                   children: [
                     Text(
                       'Manage Bookings',
-                      style: AppTheme.captionStyle.copyWith(
+                      style: Theme.of(context).textTheme.bodySmall!.copyWith(
                         color: AppTheme.accentGold,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-                    const Icon(Icons.chevron_right, size: 16, color: AppTheme.accentGold),
+                    const Icon(Icons.chevron_right,
+                        size: 16, color: AppTheme.accentGold),
                   ],
                 ),
               ],

@@ -62,8 +62,13 @@ class _TrackingScreenState extends State<TrackingScreen> {
                     const SizedBox(height: 24),
                     
                     // Secure OTP Area
-                    if (booking.status != 'delivered') _buildOtpKeyCard(booking),
-                    if (booking.status != 'delivered') const SizedBox(height: 24),
+                    if (booking.status == 'pending' || booking.status == 'accepted' || booking.status == 'confirmed') ...[
+                      _buildPickupOtpKeyCard(booking),
+                      const SizedBox(height: 24),
+                    ] else if (booking.status == 'picked_up' || booking.status == 'in_transit' || booking.status == 'reached_destination') ...[
+                      _buildOtpKeyCard(booking),
+                      const SizedBox(height: 24),
+                    ],
 
                     Text(
                       'DELIVERY TIMELINE',
@@ -111,7 +116,17 @@ class _TrackingScreenState extends State<TrackingScreen> {
     String statusSubtitle = 'Waiting for traveller to pick up parcel';
     IconData statusIcon = Icons.offline_pin_outlined;
 
-    if (booking.status == 'picked_up') {
+    if (booking.status == 'pending') {
+      badgeColor = AppTheme.accentGold;
+      statusTitle = 'Booking Pending';
+      statusSubtitle = 'Waiting for traveller to accept request';
+      statusIcon = Icons.pending_actions_outlined;
+    } else if (booking.status == 'accepted') {
+      badgeColor = AppTheme.accentGold;
+      statusTitle = 'Booking Accepted';
+      statusSubtitle = 'Please complete UPI payment to confirm booking';
+      statusIcon = Icons.payment_outlined;
+    } else if (booking.status == 'picked_up') {
       badgeColor = AppTheme.accentBlue;
       statusTitle = 'Parcel Collected';
       statusSubtitle = 'Traveller has picked up your parcel';
@@ -131,6 +146,11 @@ class _TrackingScreenState extends State<TrackingScreen> {
       statusTitle = 'Successfully Delivered';
       statusSubtitle = 'Parcel handed over to receiver';
       statusIcon = Icons.check_circle_outline;
+    } else if (booking.status == 'payment_requested') {
+      badgeColor = AppTheme.accentGreen;
+      statusTitle = 'Payment Requested';
+      statusSubtitle = 'Traveller completed delivery; payment release requested';
+      statusIcon = Icons.monetization_on_outlined;
     } else if (booking.status == 'cancelled') {
       badgeColor = AppTheme.errorRed;
       statusTitle = 'Cancelled';
@@ -220,12 +240,50 @@ class _TrackingScreenState extends State<TrackingScreen> {
           ),
           const SizedBox(height: 12),
           Text(
-            booking.otp, // '1234'
+            booking.otp,
             style: AppTheme.titleStyle.copyWith(fontSize: 32, letterSpacing: 8, color: AppTheme.accentGold),
           ),
           const SizedBox(height: 8),
           Text(
-            'Share this static OTP with the receiver. They must give this to the traveller on parcel arrival to confirm delivery.',
+            'Share this verification OTP with the receiver. They must give this to the traveller on parcel arrival to confirm delivery.',
+            style: AppTheme.captionStyle.copyWith(fontSize: 11),
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPickupOtpKeyCard(BookingEntity booking) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppTheme.accentBlue.withOpacity(0.08),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppTheme.accentBlue.withOpacity(0.25), width: 1.5),
+      ),
+      child: Column(
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.key, color: AppTheme.accentBlue, size: 20),
+              const SizedBox(width: 8),
+              Text(
+                'PICKUP CONFIRMATION KEY',
+                style: AppTheme.labelStyle.copyWith(color: AppTheme.accentBlue),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            booking.pickupOtp,
+            style: AppTheme.titleStyle.copyWith(fontSize: 32, letterSpacing: 8, color: AppTheme.accentBlue),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Share this verification OTP with the traveller when they arrive to pick up the parcel. They must verify this to start the journey.',
             style: AppTheme.captionStyle.copyWith(fontSize: 11),
             textAlign: TextAlign.center,
           ),

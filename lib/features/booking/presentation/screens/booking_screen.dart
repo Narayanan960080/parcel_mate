@@ -11,6 +11,7 @@ import 'package:parcel_mate/features/auth/presentation/blocs/auth_cubit.dart';
 import 'package:parcel_mate/features/booking/presentation/blocs/booking_cubit.dart';
 import 'package:parcel_mate/features/booking/presentation/screens/tracking_screen.dart';
 import 'package:parcel_mate/features/trip/domain/entities/trip_entity.dart';
+import 'package:parcel_mate/core/widgets/snackbar_utils.dart';
 
 class BookingScreen extends StatefulWidget {
   final TripEntity trip;
@@ -34,6 +35,7 @@ class _BookingScreenState extends State<BookingScreen> {
   File? _parcelImage;
   bool _isUploadingPhoto = false;
   String _photoUrl = '';
+  bool _acceptedProhibitedItems = false;
 
   @override
   void dispose() {
@@ -70,13 +72,15 @@ class _BookingScreenState extends State<BookingScreen> {
       }
     } catch (e) {
       setState(() => _isUploadingPhoto = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to snap photo: $e'), backgroundColor: AppTheme.errorRed),
-      );
+      SnackBarUtils.showError(context, 'Failed to snap photo: $e');
     }
   }
 
   void _confirmBooking() {
+    if (!_acceptedProhibitedItems) {
+      SnackBarUtils.showError(context, 'Please declare that the parcel does not contain prohibited items.');
+      return;
+    }
     if (_formKey.currentState!.validate()) {
       final auth = context.read<AuthCubit>().state;
       if (auth is AuthAuthenticated) {
@@ -163,6 +167,182 @@ class _BookingScreenState extends State<BookingScreen> {
     );
   }
 
+  void _showProhibitedItemsBottomSheet() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AppTheme.cardBg,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) {
+        return DraggableScrollableSheet(
+          initialChildSize: 0.75,
+          minChildSize: 0.5,
+          maxChildSize: 0.9,
+          expand: false,
+          builder: (_, scrollController) {
+            return Padding(
+              padding: const EdgeInsets.all(24.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 50,
+                      height: 5,
+                      decoration: BoxDecoration(
+                        color: AppTheme.borderColor,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  Row(
+                    children: [
+                      const Icon(Icons.warning_amber_rounded, color: AppTheme.errorRed, size: 28),
+                      const SizedBox(width: 12),
+                      Text(
+                        'Prohibited Items',
+                        style: AppTheme.titleStyle.copyWith(color: AppTheme.errorRed, fontSize: 22),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Please ensure your parcel does not contain any of the following prohibited goods. Carrying these items is illegal and strictly forbidden.',
+                    style: AppTheme.captionStyle.copyWith(fontSize: 14),
+                  ),
+                  const SizedBox(height: 20),
+                  Expanded(
+                    child: ListView(
+                      controller: scrollController,
+                      children: [
+                        _prohibitedItemRow(
+                          icon: Icons.no_drinks_outlined,
+                          color: Colors.orange,
+                          title: 'Tobacco, Alcohol & Drugs',
+                          description: 'Tobacco, alcohol, narcotics, and illegal drugs.',
+                        ),
+                        _prohibitedItemRow(
+                          icon: Icons.dangerous_outlined,
+                          color: Colors.redAccent,
+                          title: 'Firearms & Explosives',
+                          description: 'Firearms, ammunition, explosives, and fire extinguishers.',
+                        ),
+                        _prohibitedItemRow(
+                          icon: Icons.local_fire_department_outlined,
+                          color: Colors.amber,
+                          title: 'Flammable & Hazardous',
+                          description: 'Flammable goods, hazardous chemicals, radioactive materials, and dry ice.',
+                        ),
+                        _prohibitedItemRow(
+                          icon: Icons.monetization_on_outlined,
+                          color: Colors.green,
+                          title: 'Valuables & Cash',
+                          description: 'Cash, coins, jewellery, precious metals/stones, and highly sensitive documents.',
+                        ),
+                        _prohibitedItemRow(
+                          icon: Icons.pets_outlined,
+                          color: Colors.lightBlue,
+                          title: 'Live Animals & Organs',
+                          description: 'Human organs, wildlife, pets, and live animals.',
+                        ),
+                        _prohibitedItemRow(
+                          icon: Icons.casino_outlined,
+                          color: Colors.purpleAccent,
+                          title: 'Gambling & Adult Materials',
+                          description: 'Gambling devices, lottery tickets, and adult materials.',
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: AppTheme.primaryBg,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: AppTheme.borderColor),
+                    ),
+                    child: Text(
+                      'Note: This is not an exhaustive list. Parcel Mate reserves the right to refuse delivery of any item that is illegal, unsafe, hazardous, or violates applicable laws or policies.',
+                      style: AppTheme.captionStyle.copyWith(fontSize: 12, fontStyle: FontStyle.italic),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  CustomButton(
+                    text: 'I Understand',
+                    onPressed: () => Navigator.of(ctx).pop(),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _prohibitedItemRow({
+    required IconData icon,
+    required Color color,
+    required String title,
+    required String description,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 20.0),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Stack(
+            alignment: Alignment.center,
+            children: [
+              CircleAvatar(
+                radius: 24,
+                backgroundColor: color.withOpacity(0.12),
+                child: Icon(icon, color: color, size: 24),
+              ),
+              Positioned(
+                top: 0,
+                right: 0,
+                child: Container(
+                  padding: const EdgeInsets.all(1),
+                  decoration: const BoxDecoration(
+                    color: AppTheme.primaryBg,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.block,
+                    color: AppTheme.errorRed,
+                    size: 14,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: AppTheme.bodyStyle.copyWith(fontWeight: FontWeight.bold, color: Colors.white),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  description,
+                  style: AppTheme.captionStyle.copyWith(fontSize: 13, color: Colors.white70),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return BlocListener<BookingCubit, BookingState>(
@@ -170,9 +350,7 @@ class _BookingScreenState extends State<BookingScreen> {
         if (state is BookingSuccess) {
           _showConfirmationSheet(state.bookingId);
         } else if (state is BookingError) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(state.message), backgroundColor: AppTheme.errorRed),
-          );
+          SnackBarUtils.showError(context, state.message);
         }
       },
       child: Scaffold(
@@ -288,6 +466,70 @@ class _BookingScreenState extends State<BookingScreen> {
                   const SizedBox(height: 32),
 
                   _buildPaymentSummaryCard(),
+                  const SizedBox(height: 20),
+
+                  // Prohibited items disclaimer checkbox
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                    decoration: BoxDecoration(
+                      color: AppTheme.cardBg,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: _acceptedProhibitedItems ? AppTheme.accentGreen.withOpacity(0.3) : AppTheme.borderColor,
+                        width: _acceptedProhibitedItems ? 1.5 : 1.0,
+                      ),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SizedBox(
+                          height: 24,
+                          width: 24,
+                          child: Checkbox(
+                            value: _acceptedProhibitedItems,
+                            activeColor: AppTheme.accentGold,
+                            checkColor: AppTheme.primaryBg,
+                            onChanged: (val) {
+                              setState(() {
+                                _acceptedProhibitedItems = val ?? false;
+                              });
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              GestureDetector(
+                                onTap: () {
+                                  setState(() {
+                                    _acceptedProhibitedItems = !_acceptedProhibitedItems;
+                                  });
+                                },
+                                child: Text(
+                                  'I declare that the parcel does not contain any prohibited items.',
+                                  style: AppTheme.bodyStyle.copyWith(fontSize: 13, color: Colors.white70),
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              GestureDetector(
+                                onTap: _showProhibitedItemsBottomSheet,
+                                child: Text(
+                                  'View prohibited items list',
+                                  style: AppTheme.captionStyle.copyWith(
+                                    color: AppTheme.accentBlue,
+                                    fontSize: 12,
+                                    decoration: TextDecoration.underline,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                   const SizedBox(height: 32),
 
                   BlocBuilder<BookingCubit, BookingState>(

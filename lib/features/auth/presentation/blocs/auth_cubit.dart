@@ -95,7 +95,25 @@ class AuthCubit extends Cubit<AuthState> {
     required String phone,
     required String city,
     required String role,
+    String email = '',
+    String pincode = '',
+    String panNumber = '',
   }) async {
+    double rating = 5.0;
+    int totalTrips = 0;
+    int totalDeliveries = 0;
+    DateTime createdAt = DateTime.now();
+    bool isVerified = true;
+
+    final currentState = state;
+    if (currentState is AuthAuthenticated) {
+      rating = currentState.user.rating;
+      totalTrips = currentState.user.totalTrips;
+      totalDeliveries = currentState.user.totalDeliveries;
+      createdAt = currentState.user.createdAt;
+      isVerified = currentState.user.isVerified;
+    }
+
     emit(AuthLoading());
     try {
       final user = UserEntity(
@@ -104,11 +122,14 @@ class AuthCubit extends Cubit<AuthState> {
         phone: phone,
         city: city,
         role: role,
-        rating: 5.0,
-        totalTrips: 0,
-        totalDeliveries: 0,
-        createdAt: DateTime.now(),
-        isVerified: true,
+        rating: rating,
+        totalTrips: totalTrips,
+        totalDeliveries: totalDeliveries,
+        createdAt: createdAt,
+        isVerified: isVerified,
+        email: email,
+        pincode: pincode,
+        panNumber: panNumber,
       );
       final savedUser = await _authRepository.saveProfile(user);
       String activeRole = savedUser.role == 'traveller' ? 'traveller' : 'sender';

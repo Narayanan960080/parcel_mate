@@ -8,4 +8,5 @@ abstract class BookingRepository {
   Stream<BookingEntity?> getBookingById(String bookingId);
   Future<void> updateBookingStatus(String bookingId, String status);
   Future<bool> verifyDeliveryOtp(String bookingId, String otp);
+  Future<bool> verifyPickupOtp(String bookingId, String otp);
 }

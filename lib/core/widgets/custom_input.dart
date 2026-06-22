@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:parcel_mate/core/theme/app_theme.dart';
 
+/// Theme-adaptive text input. Uses ThemeData.inputDecorationTheme colours
+/// so light/dark automatically apply from AppTheme.lightTheme / darkTheme.
 class CustomInput extends StatelessWidget {
   final TextEditingController? controller;
   final String labelText;
@@ -38,12 +40,24 @@ class CustomInput extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final labelColor  = isDark ? AppTheme.accentBlue   : AppTheme.lightLabelCaps;
+    final inputBg     = isDark ? AppTheme.inputBg      : AppTheme.lightCardBg;
+    final border      = isDark ? AppTheme.borderColor  : AppTheme.lightBorderColor;
+    final hintColor   = isDark ? AppTheme.mutedText    : AppTheme.lightHintText;
+    final textColor   = isDark ? Colors.white          : AppTheme.lightOnSurface;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           labelText,
-          style: AppTheme.labelStyle,
+          style: Theme.of(context).textTheme.labelLarge!.copyWith(
+            color: labelColor,
+            fontSize: 11,
+            letterSpacing: 0.8,
+            fontWeight: FontWeight.w600,
+          ),
         ),
         const SizedBox(height: 8),
         TextFormField(
@@ -57,19 +71,22 @@ class CustomInput extends StatelessWidget {
           onTap: onTap,
           inputFormatters: inputFormatters,
           autofocus: autofocus,
-          style: AppTheme.bodyStyle,
+          style: Theme.of(context).textTheme.bodyLarge!.copyWith(color: textColor),
           cursorColor: AppTheme.accentGold,
           decoration: InputDecoration(
             hintText: hintText,
-            hintStyle: AppTheme.captionStyle.copyWith(color: AppTheme.mutedText.withOpacity(0.6)),
+            hintStyle: Theme.of(context).textTheme.bodySmall!.copyWith(
+              color: hintColor,
+              fontSize: 14,
+            ),
             prefixIcon: prefixIcon,
             suffixIcon: suffixIcon,
             filled: true,
-            fillColor: AppTheme.inputBg,
+            fillColor: inputBg,
             contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(color: AppTheme.borderColor, width: 1.5),
+              borderSide: BorderSide(color: border, width: 1.5),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),

@@ -7,6 +7,7 @@ import 'package:parcel_mate/features/auth/data/models/user_model.dart';
 import 'package:parcel_mate/features/auth/domain/entities/user_entity.dart';
 import 'package:parcel_mate/features/auth/domain/repositories/auth_repository.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:parcel_mate/core/config/app_config.dart';
 
 class AuthRepositoryImpl implements AuthRepository {
   fb.FirebaseAuth get _firebaseAuth => fb.FirebaseAuth.instance;
@@ -14,13 +15,7 @@ class AuthRepositoryImpl implements AuthRepository {
   final MockDatabase _mockDb = MockDatabase();
   String? _verificationId;
 
-  bool get _isFirebaseAvailable {
-    try {
-      return Firebase.apps.isNotEmpty;
-    } catch (_) {
-      return false;
-    }
-  }
+  bool get _isFirebaseAvailable => AppConfig.isFirebaseAvailable;
 
   @override
   Stream<UserEntity?> get onAuthStateChanged {
@@ -82,13 +77,14 @@ class AuthRepositoryImpl implements AuthRepository {
 
   @override
   Future<void> sendOtp(String phone) async {
-    if (!_isFirebaseAvailable) {
-      await Future.delayed(const Duration(milliseconds: 300));
-      return;
-    }
 
-    final completer = Completer<void>();
     try {
+      if (!_isFirebaseAvailable) {
+        await Future.delayed(const Duration(milliseconds: 300));
+        return;
+      }
+
+      final completer = Completer<void>();
       await _firebaseAuth.verifyPhoneNumber(
         phoneNumber: phone,
         verificationCompleted: (fb.PhoneAuthCredential credential) async {

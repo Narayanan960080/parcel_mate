@@ -23,6 +23,7 @@ class _ProfileHeader extends StatelessWidget {
   
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Row(
       children: [
         CircleAvatar(
@@ -30,8 +31,8 @@ class _ProfileHeader extends StatelessWidget {
           backgroundColor: AppTheme.accentGold,
           child: Text(
             name.isNotEmpty ? name[0].toUpperCase() : 'S',
-            style: AppTheme.bodyStyle.copyWith(
-              color: AppTheme.primaryBg,
+            style: Theme.of(context).textTheme.bodyLarge!.copyWith(
+              color: isDark ? AppTheme.primaryBg : Colors.white,
               fontWeight: FontWeight.bold,
             ),
           ),
@@ -39,7 +40,7 @@ class _ProfileHeader extends StatelessWidget {
         const SizedBox(width: 8),
         Text(
           name,
-          style: AppTheme.bodyStyle.copyWith(fontWeight: FontWeight.bold),
+          style: Theme.of(context).textTheme.bodyLarge!.copyWith(fontWeight: FontWeight.bold),
         ),
       ],
     );
@@ -72,12 +73,20 @@ class _TripDetailScreenState extends State<TripDetailScreen> {
       context: context,
       barrierDismissible: true,
       builder: (ctx) {
+        final isDark = Theme.of(ctx).brightness == Brightness.dark;
+        final cardBg = isDark ? AppTheme.cardBg : AppTheme.lightCardBg;
+        final inputBg = isDark ? AppTheme.inputBg : AppTheme.lightCardBg;
+        final border = isDark ? AppTheme.borderColor : AppTheme.lightBorderColor;
+        final textTheme = Theme.of(ctx).textTheme;
+        final cancelColor = isDark ? Colors.white70 : AppTheme.lightMutedText;
+        final verifyTextColor = isDark ? AppTheme.primaryBg : Colors.white;
+
         return AlertDialog(
-          backgroundColor: AppTheme.cardBg,
+          backgroundColor: cardBg,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           title: Text(
             'Enter Delivery OTP',
-            style: AppTheme.titleStyle.copyWith(color: AppTheme.accentGold),
+            style: textTheme.titleLarge!.copyWith(color: AppTheme.accentGold),
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -85,26 +94,26 @@ class _TripDetailScreenState extends State<TripDetailScreen> {
             children: [
               Text(
                 'Enter the 6-digit code provided by the receiver to confirm delivery.',
-                style: AppTheme.captionStyle,
+                style: textTheme.bodySmall,
               ),
               const SizedBox(height: 16),
               TextField(
                 controller: _otpController,
                 keyboardType: TextInputType.number,
                 maxLength: 6,
-                style: AppTheme.titleStyle.copyWith(color: AppTheme.accentGold, letterSpacing: 8),
+                style: textTheme.titleLarge!.copyWith(color: AppTheme.accentGold, letterSpacing: 8),
                 textAlign: TextAlign.center,
                 decoration: InputDecoration(
                   counterText: '',
                   filled: true,
-                  fillColor: AppTheme.inputBg,
+                  fillColor: inputBg,
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
-                    borderSide: const BorderSide(color: AppTheme.borderColor),
+                    borderSide: BorderSide(color: border, width: 1.5),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
-                    borderSide: const BorderSide(color: AppTheme.accentGold),
+                    borderSide: const BorderSide(color: AppTheme.accentGold, width: 1.5),
                   ),
                 ),
               ),
@@ -113,7 +122,7 @@ class _TripDetailScreenState extends State<TripDetailScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(),
-              child: Text('Cancel', style: AppTheme.bodyStyle.copyWith(color: Colors.white70)),
+              child: Text('Cancel', style: textTheme.bodyMedium!.copyWith(color: cancelColor)),
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
@@ -121,19 +130,130 @@ class _TripDetailScreenState extends State<TripDetailScreen> {
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
               ),
               onPressed: () async {
+                final messenger = ScaffoldMessenger.of(context);
+                final navigator = Navigator.of(ctx);
                 final success = await context.read<BookingCubit>().verifyDeliveryOtp(booking.id, _otpController.text);
-                if (success && mounted) {
-                  Navigator.of(ctx).pop();
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Delivery confirmed! Payment released.'), backgroundColor: AppTheme.accentGreen),
+                if (success) {
+                  navigator.pop();
+                  debugPrint('🟢 [SUCCESS_SNACKBAR] Delivery confirmed! Payment released.');
+                  messenger.hideCurrentSnackBar();
+                  messenger.showSnackBar(
+                    const SnackBar(
+                      content: Text('Delivery confirmed! Payment released.'),
+                      backgroundColor: AppTheme.accentGreen,
+                      behavior: SnackBarBehavior.floating,
+                    ),
                   );
-                } else if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Incorrect OTP code. Use 123456.'), backgroundColor: AppTheme.errorRed),
+                } else {
+                  debugPrint('🔴 [ERROR_SNACKBAR] Incorrect OTP code. Use 123456.');
+                  messenger.hideCurrentSnackBar();
+                  messenger.showSnackBar(
+                    const SnackBar(
+                      content: Text('Incorrect OTP code. Use 123456.'),
+                      backgroundColor: AppTheme.errorRed,
+                      behavior: SnackBarBehavior.floating,
+                    ),
                   );
                 }
               },
-              child: Text('Verify', style: AppTheme.bodyStyle.copyWith(color: AppTheme.primaryBg, fontWeight: FontWeight.bold)),
+              child: Text('Verify', style: textTheme.bodyLarge!.copyWith(color: verifyTextColor, fontWeight: FontWeight.bold)),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void _showPickupOtpVerificationDialog(BookingEntity booking) {
+    _otpController.clear();
+    showDialog(
+      context: context,
+      barrierDismissible: true,
+      builder: (ctx) {
+        final isDark = Theme.of(ctx).brightness == Brightness.dark;
+        final cardBg = isDark ? AppTheme.cardBg : AppTheme.lightCardBg;
+        final inputBg = isDark ? AppTheme.inputBg : AppTheme.lightCardBg;
+        final border = isDark ? AppTheme.borderColor : AppTheme.lightBorderColor;
+        final textTheme = Theme.of(ctx).textTheme;
+        final cancelColor = isDark ? Colors.white70 : AppTheme.lightMutedText;
+        final verifyTextColor = isDark ? AppTheme.primaryBg : Colors.white;
+
+        return AlertDialog(
+          backgroundColor: cardBg,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: Text(
+            'Enter Pickup OTP',
+            style: textTheme.titleLarge!.copyWith(color: AppTheme.accentGold),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Enter the 6-digit code provided by the sender to confirm pickup.',
+                style: textTheme.bodySmall,
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: _otpController,
+                keyboardType: TextInputType.number,
+                maxLength: 6,
+                style: textTheme.titleLarge!.copyWith(color: AppTheme.accentGold, letterSpacing: 8),
+                textAlign: TextAlign.center,
+                decoration: InputDecoration(
+                  counterText: '',
+                  filled: true,
+                  fillColor: inputBg,
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: BorderSide(color: border, width: 1.5),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: const BorderSide(color: AppTheme.accentGold, width: 1.5),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: Text('Cancel', style: textTheme.bodyMedium!.copyWith(color: cancelColor)),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppTheme.accentGold,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              ),
+              onPressed: () async {
+                final messenger = ScaffoldMessenger.of(context);
+                final navigator = Navigator.of(ctx);
+                final success = await context.read<BookingCubit>().verifyPickupOtp(booking.id, _otpController.text);
+                if (success) {
+                  navigator.pop();
+                  debugPrint('🟢 [SUCCESS_SNACKBAR] Pickup confirmed!');
+                  messenger.hideCurrentSnackBar();
+                  messenger.showSnackBar(
+                    const SnackBar(
+                      content: Text('Pickup confirmed! Parcel is collected.'),
+                      backgroundColor: AppTheme.accentGreen,
+                      behavior: SnackBarBehavior.floating,
+                    ),
+                  );
+                } else {
+                  debugPrint('🔴 [ERROR_SNACKBAR] Incorrect OTP code.');
+                  messenger.hideCurrentSnackBar();
+                  messenger.showSnackBar(
+                    const SnackBar(
+                      content: Text('Incorrect OTP code.'),
+                      backgroundColor: AppTheme.errorRed,
+                      behavior: SnackBarBehavior.floating,
+                    ),
+                  );
+                }
+              },
+              child: Text('Verify', style: textTheme.bodyLarge!.copyWith(color: verifyTextColor, fontWeight: FontWeight.bold)),
             ),
           ],
         );
@@ -147,7 +267,7 @@ class _TripDetailScreenState extends State<TripDetailScreen> {
       listeners: [
         BlocListener<BookingCubit, BookingState>(
           listener: (context, state) {
-            if (state is BookingOtpVerified) {
+            if (state is BookingOtpVerified || state is BookingPickupOtpVerified) {
               // Reload details
               _loadDetails();
             }
@@ -177,7 +297,10 @@ class _TripDetailScreenState extends State<TripDetailScreen> {
                       const SizedBox(height: 24),
                       Text(
                         'PARCEL BOOKINGS',
-                        style: AppTheme.labelStyle.copyWith(fontSize: 12),
+                        style: Theme.of(context).textTheme.labelLarge!.copyWith(
+                          fontSize: 12,
+                          color: Theme.of(context).brightness == Brightness.dark ? AppTheme.accentBlue : AppTheme.lightLabelCaps,
+                        ),
                       ),
                       const SizedBox(height: 12),
                       BlocBuilder<BookingCubit, BookingState>(
@@ -215,20 +338,37 @@ class _TripDetailScreenState extends State<TripDetailScreen> {
   }
 
   Widget _buildRouteCard(TripEntity trip) {
-    Color statusColor = AppTheme.accentGold;
+    final isDark   = Theme.of(context).brightness == Brightness.dark;
+    final cardBg   = isDark ? AppTheme.cardBg      : AppTheme.lightCardBg;
+    final border   = isDark ? AppTheme.borderColor : AppTheme.lightBorderColor;
+    final textTheme = Theme.of(context).textTheme;
+    final onSurf   = isDark ? Colors.white         : AppTheme.lightOnSurface;
+    final muted    = isDark ? AppTheme.mutedText   : AppTheme.lightMutedText;
+    final iconClr  = isDark ? AppTheme.accentBlue  : AppTheme.lightMutedText;
+    final priceClr = isDark ? AppTheme.accentGreen : AppTheme.lightAccentGreen;
+
+    Color badgeBg, badgeText, badgeBorder;
     if (trip.status == 'in_transit') {
-      statusColor = AppTheme.accentBlue;
+      badgeBg     = isDark ? AppTheme.accentBlue.withValues(alpha: 0.15) : AppTheme.lightBadgeTransitBg;
+      badgeText   = isDark ? AppTheme.accentBlue                         : AppTheme.lightBadgeTransitText;
+      badgeBorder = isDark ? AppTheme.accentBlue.withValues(alpha: 0.3)  : AppTheme.lightBadgeTransitBg;
     } else if (trip.status == 'completed') {
-      statusColor = AppTheme.accentGreen;
+      badgeBg     = isDark ? AppTheme.accentGreen.withValues(alpha: 0.15) : AppTheme.lightBadgeDoneBg;
+      badgeText   = isDark ? AppTheme.accentGreen                         : AppTheme.lightBadgeDoneText;
+      badgeBorder = isDark ? AppTheme.accentGreen.withValues(alpha: 0.3)  : AppTheme.lightBadgeDoneBg;
+    } else {
+      badgeBg     = isDark ? AppTheme.accentGold.withValues(alpha: 0.1)  : AppTheme.lightBadgeTransitBg;
+      badgeText   = isDark ? AppTheme.accentGold                         : AppTheme.lightBadgeTransitText;
+      badgeBorder = isDark ? AppTheme.accentGold.withValues(alpha: 0.2)  : AppTheme.lightBadgeTransitBg;
     }
 
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppTheme.cardBg,
+        color: cardBg,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.borderColor),
+        border: Border.all(color: border, width: isDark ? 1.0 : 0.5),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -238,18 +378,22 @@ class _TripDetailScreenState extends State<TripDetailScreen> {
             children: [
               Text(
                 'TRIP SUMMARY',
-                style: AppTheme.labelStyle,
+                style: textTheme.labelLarge!.copyWith(
+                  fontSize: 10,
+                  letterSpacing: 0.8,
+                  color: isDark ? AppTheme.accentBlue : AppTheme.lightLabelCaps,
+                ),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: statusColor.withOpacity(0.15),
+                  color: badgeBg,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: statusColor.withOpacity(0.3)),
+                  border: Border.all(color: badgeBorder),
                 ),
                 child: Text(
                   trip.status.replaceAll('_', ' ').toUpperCase(),
-                  style: AppTheme.labelStyle.copyWith(color: statusColor, fontSize: 10),
+                  style: textTheme.labelLarge!.copyWith(color: badgeText, fontSize: 10, letterSpacing: 0.5),
                 ),
               ),
             ],
@@ -257,50 +401,50 @@ class _TripDetailScreenState extends State<TripDetailScreen> {
           const SizedBox(height: 16),
           Text(
             '${trip.fromCity} ➔ ${trip.toCity}',
-            style: AppTheme.bodyStyle.copyWith(fontWeight: FontWeight.bold, fontSize: 20),
+            style: textTheme.bodyLarge!.copyWith(fontWeight: FontWeight.bold, fontSize: 20, color: onSurf),
           ),
           const SizedBox(height: 12),
           Row(
             children: [
-              const Icon(Icons.calendar_today, size: 16, color: AppTheme.accentBlue),
+              Icon(Icons.calendar_today, size: 16, color: iconClr),
               const SizedBox(width: 8),
               Text(
                 DateFormat('dd MMM yyyy').format(trip.travelDate),
-                style: AppTheme.bodyStyle.copyWith(color: Colors.white70),
+                style: textTheme.bodyLarge!.copyWith(color: isDark ? Colors.white70 : AppTheme.lightOnSurface),
               ),
               const SizedBox(width: 20),
-              const Icon(Icons.access_time, size: 16, color: AppTheme.accentBlue),
+              Icon(Icons.access_time, size: 16, color: iconClr),
               const SizedBox(width: 8),
               Text(
                 trip.departureTime,
-                style: AppTheme.bodyStyle.copyWith(color: Colors.white70),
+                style: textTheme.bodyLarge!.copyWith(color: isDark ? Colors.white70 : AppTheme.lightOnSurface),
               ),
             ],
           ),
           const SizedBox(height: 12),
           Row(
             children: [
-              const Icon(Icons.pin_drop, size: 16, color: AppTheme.accentBlue),
+              Icon(Icons.pin_drop, size: 16, color: iconClr),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   trip.departurePoint,
-                  style: AppTheme.captionStyle,
+                  style: textTheme.bodySmall!.copyWith(color: muted),
                 ),
               ),
             ],
           ),
-          const Divider(color: AppTheme.borderColor, height: 28),
+          Divider(color: border, height: 28),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
                 'Price Per Parcel',
-                style: AppTheme.captionStyle,
+                style: textTheme.bodySmall!.copyWith(color: muted),
               ),
               Text(
                 '₹${trip.pricePerParcel.toStringAsFixed(0)}',
-                style: AppTheme.titleStyle.copyWith(fontSize: 18, color: AppTheme.accentGreen),
+                style: textTheme.titleLarge!.copyWith(fontSize: 18, color: priceClr),
               ),
             ],
           ),
@@ -331,26 +475,33 @@ class _TripDetailScreenState extends State<TripDetailScreen> {
   }
 
   Widget _buildEmptyBookingsState() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final cardBg = isDark ? AppTheme.cardBg : AppTheme.lightCardBg;
+    final border = isDark ? AppTheme.borderColor : AppTheme.lightBorderColor;
+    final textTheme = Theme.of(context).textTheme;
+    final labelColor = isDark ? AppTheme.accentBlue : AppTheme.lightLabelCaps;
+    final mutedText = isDark ? AppTheme.mutedText : AppTheme.lightMutedText;
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 20),
       decoration: BoxDecoration(
-        color: AppTheme.cardBg,
+        color: cardBg,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.borderColor),
+        border: Border.all(color: border, width: isDark ? 1.0 : 0.5),
       ),
       child: Column(
         children: [
-          const Icon(Icons.card_travel, size: 48, color: AppTheme.mutedText),
+          Icon(Icons.card_travel, size: 48, color: mutedText),
           const SizedBox(height: 16),
           Text(
             'No Bookings Yet',
-            style: AppTheme.bodyStyle.copyWith(fontWeight: FontWeight.bold, color: AppTheme.accentBlue),
+            style: textTheme.bodyLarge!.copyWith(fontWeight: FontWeight.bold, color: labelColor),
           ),
           const SizedBox(height: 6),
           Text(
             'Active bookings from senders will show up here.',
-            style: AppTheme.captionStyle,
+            style: textTheme.bodySmall!.copyWith(color: mutedText),
             textAlign: TextAlign.center,
           ),
         ],
@@ -359,20 +510,57 @@ class _TripDetailScreenState extends State<TripDetailScreen> {
   }
 
   Widget _buildBookingCard(BookingEntity booking) {
-    Color badgeColor = AppTheme.accentGold;
-    if (booking.status == 'picked_up' || booking.status == 'in_transit') {
-      badgeColor = AppTheme.accentBlue;
-    } else if (booking.status == 'delivered') {
-      badgeColor = AppTheme.accentGreen;
+    final isDark   = Theme.of(context).brightness == Brightness.dark;
+    final cardBg   = isDark ? AppTheme.cardBg      : AppTheme.lightCardBg;
+    final border   = isDark ? AppTheme.borderColor : AppTheme.lightBorderColor;
+    final textTheme = Theme.of(context).textTheme;
+    final onSurf   = isDark ? Colors.white         : AppTheme.lightOnSurface;
+    final muted    = isDark ? AppTheme.mutedText   : AppTheme.lightMutedText;
+    final priceClr = isDark ? AppTheme.accentGreen : AppTheme.lightAccentGreen;
+
+    Color badgeBg, badgeText, badgeBorder;
+    switch (booking.status) {
+      case 'accepted':
+      case 'pending':
+        badgeBg     = isDark ? AppTheme.accentGold.withValues(alpha: 0.1)    : AppTheme.lightBadgeTransitBg;
+        badgeText   = isDark ? AppTheme.accentGold                            : AppTheme.lightBadgeTransitText;
+        badgeBorder = isDark ? AppTheme.accentGold.withValues(alpha: 0.2)    : AppTheme.lightBadgeTransitBg;
+        break;
+      case 'picked_up':
+      case 'in_transit':
+      case 'reached_destination':
+        badgeBg     = isDark ? AppTheme.accentGold.withValues(alpha: 0.15)   : AppTheme.lightBadgeTransitBg;
+        badgeText   = isDark ? AppTheme.accentGold                            : AppTheme.lightBadgeTransitText;
+        badgeBorder = isDark ? AppTheme.accentGold.withValues(alpha: 0.3)    : AppTheme.lightBadgeTransitBg;
+        break;
+      case 'delivered':
+        badgeBg     = isDark ? AppTheme.accentGreen.withValues(alpha: 0.15)  : AppTheme.lightBadgeDoneBg;
+        badgeText   = isDark ? AppTheme.accentGreen                           : AppTheme.lightBadgeDoneText;
+        badgeBorder = isDark ? AppTheme.accentGreen.withValues(alpha: 0.3)   : AppTheme.lightBadgeDoneBg;
+        break;
+      case 'payment_requested':
+        badgeBg     = isDark ? AppTheme.accentBlue.withValues(alpha: 0.15)   : AppTheme.lightBadgeTransitBg;
+        badgeText   = isDark ? AppTheme.accentBlue                            : AppTheme.lightBadgeTransitText;
+        badgeBorder = isDark ? AppTheme.accentBlue.withValues(alpha: 0.3)    : AppTheme.lightBadgeTransitBg;
+        break;
+      case 'cancelled':
+        badgeBg     = AppTheme.errorRed.withValues(alpha: isDark ? 0.15 : 0.1);
+        badgeText   = AppTheme.errorRed;
+        badgeBorder = AppTheme.errorRed.withValues(alpha: 0.3);
+        break;
+      default: // confirmed / other
+        badgeBg     = isDark ? AppTheme.accentGold.withValues(alpha: 0.15)   : AppTheme.lightBadgeTransitBg;
+        badgeText   = isDark ? AppTheme.accentGold                            : AppTheme.lightBadgeTransitText;
+        badgeBorder = isDark ? AppTheme.accentGold.withValues(alpha: 0.3)    : AppTheme.lightBadgeTransitBg;
     }
 
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppTheme.cardBg,
+        color: cardBg,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.borderColor),
+        border: Border.all(color: border, width: isDark ? 1.0 : 0.5),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -384,37 +572,37 @@ class _TripDetailScreenState extends State<TripDetailScreen> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: badgeColor.withOpacity(0.15),
+                  color: badgeBg,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: badgeColor.withOpacity(0.3)),
+                  border: Border.all(color: badgeBorder),
                 ),
                 child: Text(
                   booking.status.replaceAll('_', ' ').toUpperCase(),
-                  style: AppTheme.labelStyle.copyWith(color: badgeColor, fontSize: 9),
+                  style: textTheme.labelLarge!.copyWith(color: badgeText, fontSize: 9, letterSpacing: 0.5),
                 ),
               ),
             ],
           ),
-          const Divider(color: AppTheme.borderColor, height: 24),
+          Divider(color: border, height: 24),
           Text(
             'Parcel: ${booking.parcelDescription}',
-            style: AppTheme.bodyStyle.copyWith(fontWeight: FontWeight.bold),
+            style: textTheme.bodyLarge!.copyWith(fontWeight: FontWeight.bold, color: onSurf),
           ),
           const SizedBox(height: 6),
           Text(
             'Size: ${booking.parcelSize.toUpperCase()} (${booking.parcelWeight})',
-            style: AppTheme.captionStyle,
+            style: textTheme.bodySmall!.copyWith(color: muted),
           ),
           const SizedBox(height: 8),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Icons.my_location, size: 14, color: AppTheme.mutedText),
+              Icon(Icons.my_location, size: 14, color: muted),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
                   'Pickup: ${booking.pickupPoint}',
-                  style: AppTheme.captionStyle,
+                  style: textTheme.bodySmall!.copyWith(color: muted),
                 ),
               ),
             ],
@@ -423,23 +611,23 @@ class _TripDetailScreenState extends State<TripDetailScreen> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Icons.location_on, size: 14, color: AppTheme.mutedText),
+              Icon(Icons.location_on, size: 14, color: muted),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
                   'Delivery: ${booking.deliveryAddress}',
-                  style: AppTheme.captionStyle,
+                  style: textTheme.bodySmall!.copyWith(color: muted),
                 ),
               ),
             ],
           ),
-          const Divider(color: AppTheme.borderColor, height: 24),
+          Divider(color: border, height: 24),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
                 'Earning to collect: ₹${booking.price.toStringAsFixed(0)}',
-                style: AppTheme.bodyStyle.copyWith(color: AppTheme.accentGreen, fontWeight: FontWeight.bold),
+                style: textTheme.bodyLarge!.copyWith(color: priceClr, fontWeight: FontWeight.bold),
               ),
               IconButton(
                 icon: const Icon(Icons.chat_bubble_outline, color: AppTheme.accentGold, size: 20),
@@ -455,12 +643,50 @@ class _TripDetailScreenState extends State<TripDetailScreen> {
           ),
           
           // Operational Action Buttons
-          if (booking.status == 'confirmed') ...[
+          if (booking.status == 'pending') ...[
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: CustomButton(
+                    text: 'Decline Request ❌',
+                    height: 40,
+                    isPrimary: false,
+                    onPressed: () => context.read<BookingCubit>().updateBookingStatus(booking.id, 'cancelled'),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: CustomButton(
+                    text: 'Accept Request ✅',
+                    height: 40,
+                    onPressed: () => context.read<BookingCubit>().updateBookingStatus(booking.id, 'accepted'),
+                  ),
+                ),
+              ],
+            ),
+          ] else if (booking.status == 'accepted') ...[
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppTheme.accentGold.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Center(
+                child: Text(
+                  'Waiting for sender payment...',
+                  style: TextStyle(color: AppTheme.accentGold, fontWeight: FontWeight.bold),
+                ),
+              ),
+            ),
+          ] else if (booking.status == 'confirmed') ...[
             const SizedBox(height: 12),
             CustomButton(
-              text: 'Mark as Picked Up 🤝',
+              text: 'Confirm Pickup via OTP 🔑',
               height: 40,
-              onPressed: () => context.read<BookingCubit>().updateBookingStatus(booking.id, 'picked_up'),
+              onPressed: () => _showPickupOtpVerificationDialog(booking),
             ),
           ] else if (booking.status == 'picked_up') ...[
             const SizedBox(height: 12),
@@ -482,6 +708,38 @@ class _TripDetailScreenState extends State<TripDetailScreen> {
               text: 'Confirm Delivery via OTP 🔑',
               height: 40,
               onPressed: () => _showOtpVerificationDialog(booking),
+            ),
+          ] else if (booking.status == 'delivered') ...[
+            const SizedBox(height: 12),
+            CustomButton(
+              text: 'Request Payment Release 💰',
+              height: 40,
+              onPressed: () {
+                context.read<BookingCubit>().updateBookingStatus(booking.id, 'payment_requested');
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Payment release requested from admin.'),
+                    backgroundColor: AppTheme.accentGreen,
+                    behavior: SnackBarBehavior.floating,
+                  ),
+                );
+              },
+            ),
+          ] else if (booking.status == 'payment_requested') ...[
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppTheme.accentBlue.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Center(
+                child: Text(
+                  'Payment Release Requested (Pending Release)',
+                  style: TextStyle(color: AppTheme.accentBlue, fontWeight: FontWeight.bold),
+                ),
+              ),
             ),
           ],
         ],

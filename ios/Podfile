@@ -1,5 +1,5 @@
 # Uncomment this line to define a global platform for your project
-# platform :ios, '13.0'
+platform :ios, '15.0'
 
 # CocoaPods analytics sends network stats synchronously affecting flutter build latency.
 ENV['COCOAPODS_DISABLE_STATS'] = 'true'
@@ -39,5 +39,82 @@ end
 post_install do |installer|
   installer.pods_project.targets.each do |target|
     flutter_additional_ios_build_settings(target)
+    
+    if target.name == 'BoringSSL-GRPC'
+      target.source_build_phase.files.each do |file|
+        if file.settings && file.settings['COMPILER_FLAGS']
+          flags = file.settings['COMPILER_FLAGS'].split
+          flags.reject! { |flag| flag == '-GCC_WARN_INHIBIT_ALL_WARNINGS' }
+          file.settings['COMPILER_FLAGS'] = flags.join(' ')
+        end
+      end
+    end
+    
+    target.build_configurations.each do |config|
+      config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
+      config.build_settings['CLANG_ALLOW_NON_MODULAR_INCLUDES_IN_FRAMEWORK_MODULES'] = 'YES'
+      ['OTHER_CFLAGS', 'OTHER_CPLUSPLUSFLAGS'].each do |key|
+        config.build_settings[key] ||= '$(inherited)'
+        if config.build_settings[key].is_a?(Array)
+          unless config.build_settings[key].include?('-Wno-missing-template-arg-list-after-template-kw')
+            config.build_settings[key] << '-Wno-missing-template-arg-list-after-template-kw'
+          end
+        else
+          unless config.build_settings[key].include?('-Wno-missing-template-arg-list-after-template-kw')
+            config.build_settings[key] += ' -Wno-missing-template-arg-list-after-template-kw'
+          end
+        end
+      end
+    end
+  end
+  
+  # Also set it for targets in Runner.xcodeproj
+  project_path = 'Runner.xcodeproj'
+  project = Xcodeproj::Project.open(project_path)
+  project.targets.each do |target|
+    if target.name == 'Runner' || target.name == 'RunnerTests'
+      target.build_configurations.each do |config|
+        config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
+        config.build_settings['CLANG_ALLOW_NON_MODULAR_INCLUDES_IN_FRAMEWORK_MODULES'] = 'YES'
+      end
+    end
+  end
+  project.save
+
+  # Inject REVERSED_CLIENT_ID from GoogleService-Info.plist into Info.plist URL Schemes
+  plist_path = 'Runner/GoogleService-Info.plist'
+  info_plist_path = 'Runner/Info.plist'
+  if File.exist?(plist_path) && File.exist?(info_plist_path)
+    plist_content = File.read(plist_path)
+    match = plist_content.match(/<key>REVERSED_CLIENT_ID<\/key>\s*<string>(.*?)<\/string>/)
+    if match
+      reversed_client_id = match[1]
+      begin
+        require 'xcodeproj'
+        plist = Xcodeproj::Plist.read(info_plist_path)
+        url_types = plist['CFBundleURLTypes'] || []
+        
+        found = false
+        url_types.each do |type|
+          schemes = type['CFBundleURLSchemes'] || []
+          if schemes.include?(reversed_client_id)
+            found = true
+            break
+          end
+        end
+        
+        unless found
+          url_types << {
+            'CFBundleTypeRole' => 'Editor',
+            'CFBundleURLSchemes' => [reversed_client_id]
+          }
+          plist['CFBundleURLTypes'] = url_types
+          Xcodeproj::Plist.write(plist, info_plist_path)
+          puts "Podfile: Injected REVERSED_CLIENT_ID (#{reversed_client_id}) into Info.plist URL Schemes successfully."
+        end
+      rescue => e
+        puts "Podfile: Failed to inject REVERSED_CLIENT_ID: #{e.message}"
+      end
+    end
   end
 end

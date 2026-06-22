@@ -4,6 +4,7 @@ import 'package:timeago/timeago.dart' as timeago;
 import 'package:parcel_mate/core/theme/app_theme.dart';
 import 'package:parcel_mate/core/services/notification_service.dart';
 import 'package:parcel_mate/features/auth/presentation/blocs/auth_cubit.dart';
+import 'package:parcel_mate/core/widgets/snackbar_utils.dart';
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
@@ -18,9 +19,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   void _markAllRead(String userId) async {
     await _notificationService.markAllAsRead(userId);
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('All notifications marked as read.'), backgroundColor: AppTheme.accentGreen),
-      );
+      SnackBarUtils.showSuccess(context, 'All notifications marked as read.');
     }
   }
 
@@ -67,15 +66,17 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
                       return Container(
                         margin: const EdgeInsets.only(bottom: 12),
-                        decoration: BoxDecoration(
+                        child: Material(
                           color: isRead ? AppTheme.cardBg.withOpacity(0.5) : AppTheme.cardBg,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: isRead ? AppTheme.borderColor.withOpacity(0.5) : AppTheme.accentGold.withOpacity(0.3),
-                            width: isRead ? 1.0 : 1.5,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            side: BorderSide(
+                              color: isRead ? AppTheme.borderColor.withOpacity(0.5) : AppTheme.accentGold.withOpacity(0.3),
+                              width: isRead ? 1.0 : 1.5,
+                            ),
                           ),
-                        ),
-                        child: ListTile(
+                          clipBehavior: Clip.antiAlias,
+                          child: ListTile(
                           leading: CircleAvatar(
                             backgroundColor: isRead ? AppTheme.borderColor : AppTheme.accentGold.withOpacity(0.2),
                             child: Icon(
@@ -107,7 +108,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                             ],
                           ),
                         ),
-                      );
+                      ));
                     },
                   );
                 },

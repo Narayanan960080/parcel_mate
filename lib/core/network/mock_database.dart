@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:parcel_mate/features/auth/data/models/user_model.dart';
 import 'package:parcel_mate/features/trip/data/models/trip_model.dart';
@@ -19,20 +20,20 @@ class MockDatabase {
   final StreamController<UserModel?> _authStreamController = StreamController<UserModel?>.broadcast();
   
   Stream<UserModel?> get authStateStream {
-    final controller = StreamController<UserModel?>.broadcast();
-    // Emit the current user immediately upon subscription to restore active session in BLoC
-    controller.add(_currentUser);
-    
-    final subscription = _authStreamController.stream.listen(
-      (user) => controller.add(user),
-      onError: (e) => controller.addError(e),
+    late StreamSubscription<UserModel?> subscription;
+    late final StreamController<UserModel?> controller;
+    controller = StreamController<UserModel?>.broadcast(
+      onListen: () {
+        controller.add(_currentUser);
+        subscription = _authStreamController.stream.listen(
+          (user) => controller.add(user),
+          onError: (e) => controller.addError(e),
+        );
+      },
+      onCancel: () {
+        subscription.cancel();
+      },
     );
-    
-    controller.onCancel = () {
-      subscription.cancel();
-      controller.close();
-    };
-    
     return controller.stream;
   }
 
@@ -51,6 +52,9 @@ class MockDatabase {
         final createdAtStr = prefs.getString('mock_user_created_at');
         final createdAt = createdAtStr != null ? DateTime.parse(createdAtStr) : DateTime.now();
         final isVerified = prefs.getBool('mock_user_is_verified') ?? false;
+        final email = prefs.getString('mock_user_email') ?? '';
+        final pincode = prefs.getString('mock_user_pincode') ?? '';
+        final panNumber = prefs.getString('mock_user_pan') ?? '';
 
         final user = UserModel(
           id: id,
@@ -63,6 +67,9 @@ class MockDatabase {
           totalDeliveries: totalDeliveries,
           createdAt: createdAt,
           isVerified: isVerified,
+          email: email,
+          pincode: pincode,
+          panNumber: panNumber,
         );
 
         final index = _users.indexWhere((u) => u.id == id);
@@ -93,6 +100,9 @@ class MockDatabase {
       await prefs.setInt('mock_user_total_deliveries', user.totalDeliveries);
       await prefs.setString('mock_user_created_at', user.createdAt.toIso8601String());
       await prefs.setBool('mock_user_is_verified', user.isVerified);
+      await prefs.setString('mock_user_email', user.email);
+      await prefs.setString('mock_user_pincode', user.pincode);
+      await prefs.setString('mock_user_pan', user.panNumber);
     } catch (e) {
       // ignore
     }
@@ -111,6 +121,9 @@ class MockDatabase {
       await prefs.remove('mock_user_total_deliveries');
       await prefs.remove('mock_user_created_at');
       await prefs.remove('mock_user_is_verified');
+      await prefs.remove('mock_user_email');
+      await prefs.remove('mock_user_pincode');
+      await prefs.remove('mock_user_pan');
     } catch (e) {
       // ignore
     }
@@ -272,6 +285,9 @@ class MockDatabase {
       totalDeliveries: user.totalDeliveries,
       createdAt: user.createdAt,
       isVerified: true,
+      email: user.email,
+      pincode: user.pincode,
+      panNumber: user.panNumber,
     );
 
     if (index != -1) {
@@ -502,35 +518,60 @@ class MockDatabase {
   Future<bool> mockVerifyDeliveryOtp(String bookingId, String otp) async {
     await Future.delayed(const Duration(milliseconds: 500));
     final index = _bookings.indexWhere((b) => b.id == bookingId);
-    if (index != -1 && otp == '123456') {
+    if (index != -1) {
       final booking = _bookings[index];
-      _bookings[index] = booking.copyWith(
-        status: 'delivered',
-        deliveredAt: DateTime.now(),
-      ) as BookingModel;
-      _bookingsStreamController.add(List.from(_bookings));
+      if (otp.trim() == booking.otp.trim()) {
+        _bookings[index] = booking.copyWith(
+          status: 'delivered',
+          deliveredAt: DateTime.now(),
+        ) as BookingModel;
+        _bookingsStreamController.add(List.from(_bookings));
 
-      // Update traveller deliveries count
-      final travellerIndex = _users.indexWhere((u) => u.id == booking.travellerId);
-      if (travellerIndex != -1) {
-        final traveller = _users[travellerIndex];
-        final updatedTraveller = traveller.copyWith(
-          totalDeliveries: traveller.totalDeliveries + 1,
-        );
-        _users[travellerIndex] = UserModel.fromEntity(updatedTraveller);
-        if (_currentUser?.id == traveller.id) {
-          _currentUser = _users[travellerIndex];
-          _authStreamController.add(_currentUser);
+        // Update traveller deliveries count
+        final travellerIndex = _users.indexWhere((u) => u.id == booking.travellerId);
+        if (travellerIndex != -1) {
+          final traveller = _users[travellerIndex];
+          final updatedTraveller = traveller.copyWith(
+            totalDeliveries: traveller.totalDeliveries + 1,
+          );
+          _users[travellerIndex] = UserModel.fromEntity(updatedTraveller);
+          if (_currentUser?.id == traveller.id) {
+            _currentUser = _users[travellerIndex];
+            _authStreamController.add(_currentUser);
+          }
         }
+
+        await mockAddNotification(
+          booking.senderId,
+          'Parcel Delivered! 🎉',
+          'Your parcel has been successfully delivered and payment is released.',
+        );
+
+        return true;
       }
+    }
+    return false;
+  }
 
-      await mockAddNotification(
-        booking.senderId,
-        'Parcel Delivered! 🎉',
-        'Your parcel has been successfully delivered and payment is released.',
-      );
+  Future<bool> mockVerifyPickupOtp(String bookingId, String otp) async {
+    await Future.delayed(const Duration(milliseconds: 500));
+    final index = _bookings.indexWhere((b) => b.id == bookingId);
+    if (index != -1) {
+      final booking = _bookings[index];
+      if (otp.trim() == booking.pickupOtp.trim()) {
+        _bookings[index] = booking.copyWith(
+          status: 'picked_up',
+        ) as BookingModel;
+        _bookingsStreamController.add(List.from(_bookings));
 
-      return true;
+        await mockAddNotification(
+          booking.senderId,
+          'Parcel Picked Up! 🤝',
+          'Traveller has collected your parcel after verified OTP code.',
+        );
+
+        return true;
+      }
     }
     return false;
   }
@@ -618,5 +659,266 @@ class MockDatabase {
       }
     }
     _notificationsController.add(List.from(_notifications));
+  }
+
+  // --- Bank & Withdrawals Simulation ---
+  Future<Map<String, String>> getBankDetails() async {
+    final prefs = await SharedPreferences.getInstance();
+    return {
+      'accountNumber': prefs.getString('mock_bank_account') ?? '',
+      'ifsc': prefs.getString('mock_bank_ifsc') ?? '',
+      'bankName': prefs.getString('mock_bank_name') ?? '',
+      'holderName': prefs.getString('mock_bank_holder') ?? '',
+    };
+  }
+
+  Future<void> saveBankDetails({
+    required String accountNumber,
+    required String ifsc,
+    required String bankName,
+    required String holderName,
+  }) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('mock_bank_account', accountNumber);
+    await prefs.setString('mock_bank_ifsc', ifsc);
+    await prefs.setString('mock_bank_name', bankName);
+    await prefs.setString('mock_bank_holder', holderName);
+  }
+
+  final List<Map<String, dynamic>> _withdrawals = [];
+  final StreamController<List<Map<String, dynamic>>> _withdrawalsController = StreamController<List<Map<String, dynamic>>>.broadcast();
+  Stream<List<Map<String, dynamic>>> get withdrawalsStream => _withdrawalsController.stream;
+
+  Future<void> loadWithdrawals() async {
+    if (_withdrawals.isNotEmpty) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final list = prefs.getStringList('mock_withdrawals') ?? [];
+      _withdrawals.clear();
+      for (var jsonStr in list) {
+        _withdrawals.add(Map<String, dynamic>.from(json.decode(jsonStr)));
+      }
+      _withdrawalsController.add(List.from(_withdrawals));
+    } catch (e) {
+      // ignore
+    }
+  }
+
+  Future<void> addWithdrawal(double amount, String method, String destination) async {
+    final prefs = await SharedPreferences.getInstance();
+    final withdrawal = {
+      'id': 'wd_${DateTime.now().millisecondsSinceEpoch}',
+      'amount': amount,
+      'method': method,
+      'destination': destination,
+      'timestamp': DateTime.now().toIso8601String(),
+      'status': 'success',
+    };
+    
+    // Load existing first if not loaded
+    await loadWithdrawals();
+    
+    _withdrawals.insert(0, withdrawal);
+    
+    // Save to prefs
+    final list = _withdrawals.map((w) => json.encode(w)).toList();
+    await prefs.setStringList('mock_withdrawals', list);
+    
+    _withdrawalsController.add(List.from(_withdrawals));
+
+    // Send notifications to current user
+    if (_currentUser != null) {
+      await mockAddNotification(
+        _currentUser!.id,
+        'Withdrawal Initiated! 💸',
+        '₹${amount.toStringAsFixed(2)} has been successfully withdrawn to your $method ($destination) via Razorpay.',
+      );
+    }
+  }
+
+  Stream<List<Map<String, dynamic>>> watchWithdrawals() {
+    final controller = StreamController<List<Map<String, dynamic>>>();
+    void emitWithdrawals() {
+      controller.add(List.from(_withdrawals));
+    }
+    loadWithdrawals().then((_) => emitWithdrawals());
+    final subscription = withdrawalsStream.listen((_) => emitWithdrawals());
+    controller.onCancel = () {
+      subscription.cancel();
+      controller.close();
+    };
+    return controller.stream;
+  }
+
+  // Support & FAQ Query Database Mock
+  final List<Map<String, dynamic>> _supportQueries = [];
+  final StreamController<List<Map<String, dynamic>>> _supportQueriesController = StreamController<List<Map<String, dynamic>>>.broadcast();
+  Stream<List<Map<String, dynamic>>> get supportQueriesStream => _supportQueriesController.stream;
+
+  Future<void> loadSupportQueries() async {
+    if (_supportQueries.isNotEmpty) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final list = prefs.getStringList('mock_support_queries') ?? [];
+      _supportQueries.clear();
+      for (var jsonStr in list) {
+        _supportQueries.add(Map<String, dynamic>.from(json.decode(jsonStr)));
+      }
+      _supportQueriesController.add(List.from(_supportQueries));
+    } catch (e) {
+      // ignore
+    }
+  }
+
+  Future<void> submitSupportQuery({
+    required String contact,
+    required String queryType,
+    required String description,
+  }) async {
+    final prefs = await SharedPreferences.getInstance();
+    final query = {
+      'id': 'q_${DateTime.now().millisecondsSinceEpoch}',
+      'contact': contact,
+      'queryType': queryType,
+      'description': description,
+      'timestamp': DateTime.now().toIso8601String(),
+      'status': 'submitted',
+    };
+    
+    await loadSupportQueries();
+    
+    _supportQueries.insert(0, query);
+    
+    final list = _supportQueries.map((q) => json.encode(q)).toList();
+    await prefs.setStringList('mock_support_queries', list);
+    
+    _supportQueriesController.add(List.from(_supportQueries));
+
+    if (_currentUser != null) {
+      await mockAddNotification(
+        _currentUser!.id,
+        'Support Query Submitted 📝',
+        'Thank you! Your query regarding "$queryType" has been received. Our team will contact you at $contact shortly.',
+      );
+    }
+  }
+
+  Stream<List<Map<String, dynamic>>> watchSupportQueries() {
+    final controller = StreamController<List<Map<String, dynamic>>>();
+    void emitQueries() {
+      controller.add(List.from(_supportQueries));
+    }
+    loadSupportQueries().then((_) => emitQueries());
+    final subscription = supportQueriesStream.listen((_) => emitQueries());
+    controller.onCancel = () {
+      subscription.cancel();
+      controller.close();
+    };
+    return controller.stream;
+  }
+
+  // --- Admin Specific Mock Operations ---
+  Stream<List<UserModel>> watchAllUsers() {
+    final controller = StreamController<List<UserModel>>();
+    void emitUsers() => controller.add(List.from(_users));
+    emitUsers();
+    final sub = _authStreamController.stream.listen((_) => emitUsers());
+    controller.onCancel = () {
+      sub.cancel();
+      controller.close();
+    };
+    return controller.stream;
+  }
+
+  Future<void> mockToggleUserVerification(String userId, bool isVerified) async {
+    final index = _users.indexWhere((u) => u.id == userId);
+    if (index != -1) {
+      _users[index] = UserModel(
+        id: _users[index].id,
+        name: _users[index].name,
+        phone: _users[index].phone,
+        city: _users[index].city,
+        role: _users[index].role,
+        rating: _users[index].rating,
+        totalTrips: _users[index].totalTrips,
+        totalDeliveries: _users[index].totalDeliveries,
+        createdAt: _users[index].createdAt,
+        isVerified: isVerified,
+        email: _users[index].email,
+        pincode: _users[index].pincode,
+        panNumber: _users[index].panNumber,
+      );
+      await _saveSession(_users[index]);
+      _authStreamController.add(_currentUser);
+    }
+  }
+
+  final List<Map<String, dynamic>> _disputes = [
+    {
+      'id': 'disp_1',
+      'bookingId': 'trip_103',
+      'senderId': 'sender_1',
+      'travellerId': 'traveller_1',
+      'reason': 'Traveller was unreachable for 24 hours after booking.',
+      'status': 'pending',
+      'timestamp': DateTime.now().subtract(const Duration(days: 1)).toIso8601String(),
+    },
+    {
+      'id': 'disp_2',
+      'bookingId': 'trip_101',
+      'senderId': 'sender_2',
+      'travellerId': 'traveller_2',
+      'reason': 'Parcel was damaged during transit. Box is torn.',
+      'status': 'pending',
+      'timestamp': DateTime.now().subtract(const Duration(hours: 4)).toIso8601String(),
+    }
+  ];
+  final StreamController<List<Map<String, dynamic>>> _disputesController = StreamController<List<Map<String, dynamic>>>.broadcast();
+
+  Stream<List<Map<String, dynamic>>> watchDisputes() {
+    final controller = StreamController<List<Map<String, dynamic>>>();
+    void emitDisputes() => controller.add(List.from(_disputes));
+    emitDisputes();
+    final sub = _disputesController.stream.listen((_) => emitDisputes());
+    controller.onCancel = () {
+      sub.cancel();
+      controller.close();
+    };
+    return controller.stream;
+  }
+
+  Future<void> resolveDispute(String id, String resolution) async {
+    final index = _disputes.indexWhere((d) => d['id'] == id);
+    if (index != -1) {
+      _disputes[index]['status'] = 'resolved';
+      _disputes[index]['resolution'] = resolution;
+      _disputesController.add(List.from(_disputes));
+    }
+  }
+
+  Future<void> updateWithdrawalStatus(String id, String status) async {
+    final index = _withdrawals.indexWhere((w) => w['id'] == id);
+    if (index != -1) {
+      _withdrawals[index]['status'] = status;
+      
+      final prefs = await SharedPreferences.getInstance();
+      final list = _withdrawals.map((w) => json.encode(w)).toList();
+      await prefs.setStringList('mock_withdrawals', list);
+      
+      _withdrawalsController.add(List.from(_withdrawals));
+    }
+  }
+
+  Future<void> resolveSupportQuery(String queryId) async {
+    final index = _supportQueries.indexWhere((q) => q['id'] == queryId);
+    if (index != -1) {
+      _supportQueries[index]['status'] = 'resolved';
+      
+      final prefs = await SharedPreferences.getInstance();
+      final list = _supportQueries.map((q) => json.encode(q)).toList();
+      await prefs.setStringList('mock_support_queries', list);
+      
+      _supportQueriesController.add(List.from(_supportQueries));
+    }
   }
 }

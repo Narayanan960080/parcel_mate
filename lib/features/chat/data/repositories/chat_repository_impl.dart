@@ -5,19 +5,13 @@ import 'package:parcel_mate/core/network/mock_database.dart';
 import 'package:parcel_mate/features/chat/data/models/message_model.dart';
 import 'package:parcel_mate/features/chat/domain/entities/message_entity.dart';
 import 'package:parcel_mate/features/chat/domain/repositories/chat_repository.dart';
-import 'package:firebase_core/firebase_core.dart';
+import 'package:parcel_mate/core/config/app_config.dart';
 
 class ChatRepositoryImpl implements ChatRepository {
   FirebaseFirestore get _firestore => FirebaseFirestore.instance;
   final MockDatabase _mockDb = MockDatabase();
 
-  bool get _isFirebaseAvailable {
-    try {
-      return Firebase.apps.isNotEmpty;
-    } catch (_) {
-      return false;
-    }
-  }
+  bool get _isFirebaseAvailable => AppConfig.isFirebaseAvailable;
 
   @override
   Future<void> sendMessage(String bookingId, MessageEntity message) async {

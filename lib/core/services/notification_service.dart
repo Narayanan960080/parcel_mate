@@ -2,25 +2,20 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:parcel_mate/core/network/mock_database.dart';
+import 'package:parcel_mate/core/config/app_config.dart';
 
 class NotificationService {
   FirebaseMessaging? _fcm;
   final FlutterLocalNotificationsPlugin _localNotifications = FlutterLocalNotificationsPlugin();
   final MockDatabase _mockDb = MockDatabase();
 
-  bool get _isFirebaseAvailable {
-    try {
-      return Firebase.apps.isNotEmpty;
-    } catch (_) {
-      return false;
-    }
-  }
+  bool get _isFirebaseAvailable => AppConfig.isFirebaseAvailable;
 
   Future<void> initialize() async {
     const androidSettings = AndroidInitializationSettings('@mipmap/ic_launcher');
     const iosSettings = DarwinInitializationSettings();
     const initSettings = InitializationSettings(android: androidSettings, iOS: iosSettings);
-    await _localNotifications.initialize(initSettings);
+    await _localNotifications.initialize(settings: initSettings);
 
     if (!_isFirebaseAvailable) {
       return;
@@ -53,10 +48,10 @@ class NotificationService {
     
     try {
       await _localNotifications.show(
-        DateTime.now().hashCode,
-        title,
-        body,
-        details,
+        id: DateTime.now().hashCode,
+        title: title,
+        body: body,
+        notificationDetails: details,
       );
     } catch (_) {}
   }

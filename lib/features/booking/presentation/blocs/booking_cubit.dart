@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:uuid/uuid.dart';
 import 'package:parcel_mate/features/booking/domain/entities/booking_entity.dart';
@@ -28,6 +29,8 @@ class BookingSuccess extends BookingState {
 }
 
 class BookingOtpVerified extends BookingState {}
+
+class BookingPickupOtpVerified extends BookingState {}
 
 class BookingError extends BookingState {
   final String message;
@@ -107,6 +110,10 @@ class BookingCubit extends Cubit<BookingState> {
   }) async {
     emit(BookingLoading());
     try {
+      final random = math.Random();
+      final otpCode = (random.nextInt(900000) + 100000).toString();
+      final pickupOtpCode = (random.nextInt(900000) + 100000).toString();
+
       final booking = BookingEntity(
         id: 'book_${const Uuid().v4()}',
         senderId: senderId,
@@ -123,7 +130,8 @@ class BookingCubit extends Cubit<BookingState> {
         platformFee: platformFee,
         totalAmount: totalAmount,
         status: 'pending',
-        otp: '123456', // Static OTP as requested
+        otp: otpCode,
+        pickupOtp: pickupOtpCode,
         parcelPhoto: parcelPhoto,
         createdAt: DateTime.now(),
       );
@@ -149,7 +157,23 @@ class BookingCubit extends Cubit<BookingState> {
         emit(BookingOtpVerified());
         return true;
       } else {
-        emit(const BookingError("Incorrect OTP. Delivery not confirmed. Use 123456."));
+        emit(const BookingError("Incorrect Delivery OTP. Delivery not confirmed."));
+        return false;
+      }
+    } catch (e) {
+      emit(BookingError(e.toString()));
+      return false;
+    }
+  }
+
+  Future<bool> verifyPickupOtp(String bookingId, String otp) async {
+    try {
+      final success = await _bookingRepository.verifyPickupOtp(bookingId, otp);
+      if (success) {
+        emit(BookingPickupOtpVerified());
+        return true;
+      } else {
+        emit(const BookingError("Incorrect Pickup OTP. Pickup not confirmed."));
         return false;
       }
     } catch (e) {

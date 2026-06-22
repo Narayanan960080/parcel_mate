@@ -112,28 +112,28 @@ class TrackingTimeline extends StatelessWidget {
     final fmtTime = DateFormat('hh:mm a, dd MMM');
 
     // 1. Confirmed
-    final step1Completed = status != 'pending';
+    final step1Completed = status != 'pending' && status != 'accepted' && status != 'cancelled';
     final step1Active = status == 'confirmed';
     final step1Time = step1Completed ? fmtTime.format(createdAt) : '';
 
     // 2. Picked up
-    final step2Completed = status == 'picked_up' || status == 'in_transit' || status == 'reached_destination' || status == 'delivered';
+    final step2Completed = status == 'picked_up' || status == 'in_transit' || status == 'reached_destination' || status == 'delivered' || status == 'payment_requested';
     final step2Active = status == 'picked_up';
     final step2Time = step2Completed ? fmtTime.format(createdAt.add(const Duration(minutes: 15))) : '';
 
     // 3. In Transit
-    final step3Completed = status == 'in_transit' || status == 'reached_destination' || status == 'delivered';
+    final step3Completed = status == 'in_transit' || status == 'reached_destination' || status == 'delivered' || status == 'payment_requested';
     final step3Active = status == 'in_transit';
     final step3Time = step3Completed ? fmtTime.format(createdAt.add(const Duration(hours: 1, minutes: 10))) : '';
 
     // 4. Reached Destination City
-    final step4Completed = status == 'reached_destination' || status == 'delivered';
+    final step4Completed = status == 'reached_destination' || status == 'delivered' || status == 'payment_requested';
     final step4Active = status == 'reached_destination';
     final step4Time = step4Completed ? fmtTime.format(createdAt.add(const Duration(hours: 3, minutes: 45))) : '';
 
     // 5. Delivered
-    final step5Completed = status == 'delivered';
-    final step5Active = status == 'delivered';
+    final step5Completed = status == 'delivered' || status == 'payment_requested';
+    final step5Active = status == 'delivered' || status == 'payment_requested';
     final step5Time = (step5Completed && deliveredAt != null) ? fmtTime.format(deliveredAt!) : '';
 
     return [

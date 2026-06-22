@@ -5,19 +5,13 @@ import 'package:parcel_mate/core/network/mock_database.dart';
 import 'package:parcel_mate/features/trip/data/models/trip_model.dart';
 import 'package:parcel_mate/features/trip/domain/entities/trip_entity.dart';
 import 'package:parcel_mate/features/trip/domain/repositories/trip_repository.dart';
-import 'package:firebase_core/firebase_core.dart';
+import 'package:parcel_mate/core/config/app_config.dart';
 
 class TripRepositoryImpl implements TripRepository {
   FirebaseFirestore get _firestore => FirebaseFirestore.instance;
   final MockDatabase _mockDb = MockDatabase();
 
-  bool get _isFirebaseAvailable {
-    try {
-      return Firebase.apps.isNotEmpty;
-    } catch (_) {
-      return false;
-    }
-  }
+  bool get _isFirebaseAvailable => AppConfig.isFirebaseAvailable;
 
   @override
   Future<void> postTrip(TripEntity trip) async {

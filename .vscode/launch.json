@@ -1,0 +1,18 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Parcel Mate App",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart"
+    },
+    {
+      "name": "Admin Web",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/admin_web/main.dart",
+      "deviceId": "chrome"
+    }
+  ]
+}

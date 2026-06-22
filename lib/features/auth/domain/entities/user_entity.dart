@@ -9,6 +9,9 @@ class UserEntity {
   final int totalDeliveries;
   final DateTime createdAt;
   final bool isVerified;
+  final String email;
+  final String pincode;
+  final String panNumber;
 
   const UserEntity({
     required this.id,
@@ -21,6 +24,9 @@ class UserEntity {
     required this.totalDeliveries,
     required this.createdAt,
     required this.isVerified,
+    this.email = '',
+    this.pincode = '',
+    this.panNumber = '',
   });
 
   UserEntity copyWith({
@@ -34,6 +40,9 @@ class UserEntity {
     int? totalDeliveries,
     DateTime? createdAt,
     bool? isVerified,
+    String? email,
+    String? pincode,
+    String? panNumber,
   }) {
     return UserEntity(
       id: id ?? this.id,
@@ -46,6 +55,9 @@ class UserEntity {
       totalDeliveries: totalDeliveries ?? this.totalDeliveries,
       createdAt: createdAt ?? this.createdAt,
       isVerified: isVerified ?? this.isVerified,
+      email: email ?? this.email,
+      pincode: pincode ?? this.pincode,
+      panNumber: panNumber ?? this.panNumber,
     );
   }
 }

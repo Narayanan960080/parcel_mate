@@ -3,6 +3,12 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:parcel_mate/core/theme/app_theme.dart';
 import 'package:parcel_mate/core/widgets/stat_badge.dart';
 import 'package:parcel_mate/features/auth/presentation/blocs/auth_cubit.dart';
+import 'package:parcel_mate/core/widgets/snackbar_utils.dart';
+import 'package:parcel_mate/features/profile/presentation/screens/payments_hub_screen.dart';
+import 'package:parcel_mate/features/profile/presentation/screens/edit_profile_screen.dart';
+import 'package:parcel_mate/features/profile/presentation/screens/settings_screen.dart';
+import 'package:parcel_mate/features/profile/presentation/screens/legal_screen.dart';
+import 'package:parcel_mate/features/profile/presentation/screens/support_faq_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -12,122 +18,19 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  bool _notificationsEnabled = true;
-  String _selectedLanguage = 'English'; // 'English' | 'தமிழ்'
-
-  void _showDummyPaymentMethods() {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: AppTheme.cardBg,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (ctx) {
-        return Padding(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Payment Methods',
-                style: AppTheme.titleStyle.copyWith(color: AppTheme.accentGold),
-              ),
-              const SizedBox(height: 20),
-              _buildPaymentCardTile('HDFC Credit Card', '•••• •••• •••• 4321', Icons.credit_card),
-              const SizedBox(height: 12),
-              _buildPaymentCardTile('Google Pay / UPI', 'parcelmate@okaxis', Icons.account_balance_wallet_outlined),
-              const SizedBox(height: 24),
-              Text(
-                'Parcel Mate Escrow Wallet',
-                style: AppTheme.labelStyle,
-              ),
-              const SizedBox(height: 8),
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: AppTheme.primaryBg,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppTheme.borderColor),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text('Escrow Balance (Locked)', style: AppTheme.bodyStyle.copyWith(fontSize: 13)),
-                    Text('₹540.00', style: AppTheme.bodyStyle.copyWith(color: AppTheme.accentGold, fontWeight: FontWeight.bold)),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildPaymentCardTile(String title, String subtitle, IconData icon) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppTheme.inputBg,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppTheme.borderColor),
-      ),
-      child: Row(
-        children: [
-          Icon(icon, color: AppTheme.accentGold),
-          const SizedBox(width: 16),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(title, style: AppTheme.bodyStyle.copyWith(fontWeight: FontWeight.bold)),
-              const SizedBox(height: 4),
-              Text(subtitle, style: AppTheme.captionStyle),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _showFaqDialog() {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppTheme.cardBg,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text('Support & FAQ', style: AppTheme.titleStyle.copyWith(color: AppTheme.accentGold)),
-        content: const SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('How does Escrow work?', style: TextStyle(fontWeight: FontWeight.bold, color: AppTheme.accentBlue)),
-              SizedBox(height: 4),
-              Text('The sender pays the delivery charges upfront. We hold it securely. Once the receiver confirms using the correct OTP, the payment is instantly released to the traveller.', style: TextStyle(fontSize: 13, color: Colors.white70)),
-              SizedBox(height: 16),
-              Text('What if a parcel is lost?', style: TextStyle(fontWeight: FontWeight.bold, color: AppTheme.accentBlue)),
-              SizedBox(height: 4),
-              Text('You can opt-in to parcel insurance (₹20) when booking, which covers damage or loss up to ₹5,000.', style: TextStyle(fontSize: 13, color: Colors.white70)),
-              SizedBox(height: 16),
-              Text('Support Hotline', style: TextStyle(fontWeight: FontWeight.bold, color: AppTheme.accentBlue)),
-              SizedBox(height: 4),
-              Text('Email: support@parcelmate.in\nPhone: +91 800-PARCELMATE', style: TextStyle(fontSize: 13, color: Colors.white70)),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Close', style: TextStyle(color: AppTheme.accentGold)),
-          )
-        ],
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    // Theme-adaptive colors
+    final cardColor    = isDark ? AppTheme.cardBg       : AppTheme.lightCardBg;
+    final borderColor  = isDark ? AppTheme.borderColor  : AppTheme.lightBorderColor;
+    final iconColor    = isDark ? AppTheme.accentBlue   : AppTheme.lightAccentBlue;
+    final mutedColor   = isDark ? AppTheme.mutedText    : AppTheme.lightMutedText;
+    final onSurface    = isDark ? Colors.white          : AppTheme.lightOnSurface;
+    final labelColor   = isDark ? AppTheme.accentBlue   : AppTheme.lightAccentBlue;
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('My Profile'),
@@ -143,72 +46,119 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 padding: const EdgeInsets.all(24.0),
                 child: Column(
                   children: [
-                    // Avatar & Basic Info
+                    // ──── Avatar & Basic Info with Verification Badge ────
                     Center(
                       child: Column(
                         children: [
                           CircleAvatar(
                             radius: 46,
-                            backgroundColor: AppTheme.accentGold.withOpacity(0.15),
+                            backgroundColor: AppTheme.accentGold.withValues(alpha: 0.15),
                             child: Text(
                               user.name.isNotEmpty ? user.name[0].toUpperCase() : 'U',
-                              style: AppTheme.displayStyle.copyWith(fontSize: 36),
+                              style: Theme.of(context).textTheme.displayLarge!.copyWith(fontSize: 36),
                             ),
                           ),
                           const SizedBox(height: 16),
-                          Text(
-                            user.name,
-                            style: AppTheme.titleStyle.copyWith(fontSize: 22),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                user.name,
+                                style: Theme.of(context).textTheme.titleLarge!.copyWith(fontSize: 22),
+                              ),
+                              const SizedBox(width: 8),
+                              Icon(
+                                user.isVerified ? Icons.verified : Icons.error_outline,
+                                color: user.isVerified ? AppTheme.accentGreen : AppTheme.errorRed,
+                                size: 20,
+                              ),
+                            ],
                           ),
                           const SizedBox(height: 4),
                           Text(
                             '+91 ${user.phone}',
-                            style: AppTheme.captionStyle.copyWith(fontSize: 14),
+                            style: Theme.of(context).textTheme.bodySmall!.copyWith(fontSize: 14),
                           ),
                           const SizedBox(height: 4),
                           Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              const Icon(Icons.location_on, size: 14, color: AppTheme.accentBlue),
+                              Icon(Icons.location_on, size: 14, color: iconColor),
                               const SizedBox(width: 4),
                               Text(
                                 user.city,
-                                style: AppTheme.captionStyle.copyWith(color: AppTheme.accentBlue),
+                                style: Theme.of(context).textTheme.bodySmall!.copyWith(color: iconColor),
                               ),
                             ],
                           ),
                           const SizedBox(height: 8),
+
+                          // Verification badge
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                             decoration: BoxDecoration(
-                              color: AppTheme.accentGold.withOpacity(0.1),
+                              color: user.isVerified
+                                  ? AppTheme.accentGreen.withValues(alpha: 0.12)
+                                  : AppTheme.errorRed.withValues(alpha: 0.12),
                               borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: user.isVerified
+                                    ? AppTheme.accentGreen.withValues(alpha: 0.3)
+                                    : AppTheme.errorRed.withValues(alpha: 0.3),
+                              ),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Icon(Icons.star, color: AppTheme.accentGold, size: 16),
+                                Icon(
+                                  user.isVerified ? Icons.check_circle_outline : Icons.warning_amber_rounded,
+                                  color: user.isVerified ? AppTheme.accentGreen : AppTheme.errorRed,
+                                  size: 14,
+                                ),
                                 const SizedBox(width: 4),
                                 Text(
-                                  '${user.rating.toStringAsFixed(1)} Rating',
-                                  style: AppTheme.captionStyle.copyWith(color: AppTheme.accentGold, fontWeight: FontWeight.bold),
+                                  user.isVerified ? 'VERIFIED PROFILE' : 'UNVERIFIED PROFILE',
+                                  style: Theme.of(context).textTheme.bodySmall!.copyWith(
+                                    color: user.isVerified ? AppTheme.accentGreen : AppTheme.errorRed,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 10,
+                                  ),
                                 ),
                               ],
                             ),
                           ),
+                          // const SizedBox(height: 16),
+
+                          // // User Metadata Card
+                          // _buildUserMetadataCard(
+                          //   context,
+                          //   user.email,
+                          //   user.pincode,
+                          //   user.panNumber,
+                          //   cardColor: cardColor,
+                          //   borderColor: borderColor,
+                          //   mutedColor: mutedColor,
+                          //   onSurface: onSurface,
+                          // ),
                         ],
                       ),
                     ),
                     const SizedBox(height: 28),
 
-                    // Sender Stats Group
+                    // ──── Sender Stats Group ────
                     Align(
                       alignment: Alignment.centerLeft,
-                      child: Text('SENDER ACTIVITY', style: AppTheme.labelStyle.copyWith(fontSize: 11, color: AppTheme.accentBlue)),
+                      child: Text(
+                        'SENDER ACTIVITY',
+                        style: Theme.of(context).textTheme.labelLarge!.copyWith(
+                          fontSize: 11,
+                          color: labelColor,
+                        ),
+                      ),
                     ),
                     const SizedBox(height: 10),
-                    Row(
-                      children: const [
+                    const Row(
+                      children: [
                         Expanded(
                           child: StatBadge(
                             label: 'Parcels Sent',
@@ -226,12 +176,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 15),
 
-                    // Traveller Stats Group
+                    // ──── Traveller Stats Group ────
                     Align(
                       alignment: Alignment.centerLeft,
-                      child: Text('TRAVELLER ACTIVITY', style: AppTheme.labelStyle.copyWith(fontSize: 11, color: AppTheme.accentBlue)),
+                      child: Text(
+                        'TRAVELLER ACTIVITY',
+                        style: Theme.of(context).textTheme.labelLarge!.copyWith(
+                          fontSize: 11,
+                          color: labelColor,
+                        ),
+                      ),
                     ),
                     const SizedBox(height: 10),
                     Row(
@@ -253,41 +209,191 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 15),
 
-                    // Menu Settings Tiles
-                    _buildSettingsTile('My Parcels / Deliveries', Icons.backpack_outlined, () {
-                      Navigator.of(context).pushNamed('/my-bookings');
-                    }),
-                    _buildSettingsTile('Payment Methods & Wallets', Icons.wallet_outlined, _showDummyPaymentMethods),
-                    
-                    // Notifications Toggle
-                    _buildToggleTile('Receive Notifications', Icons.notifications_none, _notificationsEnabled, (val) {
-                      setState(() => _notificationsEnabled = val);
-                    }),
+                    // ──── Settings Tiles ────
 
-                    // Language Selector Dropdown
-                    _buildDropdownLanguageTile(),
-
-                    _buildSettingsTile('Rate Parcel Mate App', Icons.star_border, () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Thank you for rating Parcel Mate! ⭐⭐⭐⭐⭐'), backgroundColor: AppTheme.accentGreen),
-                      );
-                    }),
-                    _buildSettingsTile('Support & Help FAQs', Icons.help_outline, _showFaqDialog),
-                    
-                    const Divider(color: AppTheme.borderColor, height: 40),
-                    
-                    // Sign out
-                    ListTile(
-                      leading: const Icon(Icons.logout, color: AppTheme.errorRed),
-                      title: Text(
-                        'Sign Out',
-                        style: AppTheme.bodyStyle.copyWith(color: AppTheme.errorRed, fontWeight: FontWeight.bold),
-                      ),
+                    // Edit Profile
+                    _buildSettingsTile(
+                      context,
+                      'Edit Profile Details',
+                      Icons.edit_outlined,
+                      cardColor: cardColor,
+                      borderColor: borderColor,
+                      iconColor: iconColor,
+                      mutedColor: mutedColor,
+                      onSurface: onSurface,
                       onTap: () {
-                        context.read<AuthCubit>().signOut();
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (context) => EditProfileScreen(user: user),
+                          ),
+                        );
                       },
+                    ),
+
+                    // Payments Hub
+                    _buildSettingsTile(
+                      context,
+                      'Payments & Payout Wallet',
+                      Icons.wallet_outlined,
+                      cardColor: cardColor,
+                      borderColor: borderColor,
+                      iconColor: iconColor,
+                      mutedColor: mutedColor,
+                      onSurface: onSurface,
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (context) => const PaymentsHubScreen(),
+                          ),
+                        );
+                      },
+                    ),
+
+                    // My Parcels
+                    _buildSettingsTile(
+                      context,
+                      'My Parcels / Deliveries',
+                      Icons.backpack_outlined,
+                      cardColor: cardColor,
+                      borderColor: borderColor,
+                      iconColor: iconColor,
+                      mutedColor: mutedColor,
+                      onSurface: onSurface,
+                      onTap: () => Navigator.of(context).pushNamed('/my-bookings'),
+                    ),
+
+                    // ──── Settings ────
+                    _buildSettingsTile(
+                      context,
+                      'Settings',
+                      Icons.settings_outlined,
+                      cardColor: cardColor,
+                      borderColor: borderColor,
+                      iconColor: iconColor,
+                      mutedColor: mutedColor,
+                      onSurface: onSurface,
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (context) => const SettingsScreen(),
+                        ),
+                      ),
+                    ),
+
+                    // Rate App
+                    _buildSettingsTile(
+                      context,
+                      'Rate Parcel Mate App',
+                      Icons.star_border,
+                      cardColor: cardColor,
+                      borderColor: borderColor,
+                      iconColor: iconColor,
+                      mutedColor: mutedColor,
+                      onSurface: onSurface,
+                      onTap: () => SnackBarUtils.showSuccess(
+                        context,
+                        'Thank you for rating Parcel Mate! ⭐⭐⭐⭐⭐',
+                      ),
+                    ),
+
+                    // FAQ
+                    _buildSettingsTile(
+                      context,
+                      'Support & Help FAQs',
+                      Icons.help_outline,
+                      cardColor: cardColor,
+                      borderColor: borderColor,
+                      iconColor: iconColor,
+                      mutedColor: mutedColor,
+                      onSurface: onSurface,
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (context) => const SupportFaqScreen(),
+                          ),
+                        );
+                      },
+                    ),
+
+                    // ──── LEGAL SECTION LABEL ────
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Padding(
+                        padding: const EdgeInsets.only(left: 4, bottom: 10),
+                        child: Text(
+                          'LEGAL',
+                          style: Theme.of(context).textTheme.labelLarge!.copyWith(
+                            fontSize: 11,
+                            color: labelColor,
+                            letterSpacing: 1.1,
+                          ),
+                        ),
+                      ),
+                    ),
+
+                    // Privacy Policy
+                    _buildSettingsTile(
+                      context,
+                      'Privacy Policy',
+                      Icons.privacy_tip_outlined,
+                      cardColor: cardColor,
+                      borderColor: borderColor,
+                      iconColor: iconColor,
+                      mutedColor: mutedColor,
+                      onSurface: onSurface,
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (context) => const LegalScreen(
+                            type: LegalDocumentType.privacyPolicy,
+                          ),
+                        ),
+                      ),
+                    ),
+
+                    // Terms & Conditions
+                    _buildSettingsTile(
+                      context,
+                      'Terms & Conditions',
+                      Icons.gavel_rounded,
+                      cardColor: cardColor,
+                      borderColor: borderColor,
+                      iconColor: iconColor,
+                      mutedColor: mutedColor,
+                      onSurface: onSurface,
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (context) => const LegalScreen(
+                            type: LegalDocumentType.termsAndConditions,
+                          ),
+                        ),
+                      ),
+                    ),
+
+                    Divider(color: borderColor, height: 40),
+
+                    // Sign out
+                    Container(
+                      margin: const EdgeInsets.only(bottom: 12),
+                      child: Material(
+                        color: cardColor,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          side: BorderSide(color: AppTheme.errorRed.withValues(alpha: 0.3)),
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: ListTile(
+                          leading: const Icon(Icons.logout, color: AppTheme.errorRed),
+                          title: Text(
+                            'Sign Out',
+                            style: Theme.of(context).textTheme.bodyLarge!.copyWith(
+                              color: AppTheme.errorRed,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          onTap: () => context.read<AuthCubit>().signOut(),
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -300,81 +406,83 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Widget _buildSettingsTile(String title, IconData icon, VoidCallback onTap) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
-        color: AppTheme.cardBg,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppTheme.borderColor),
-      ),
-      child: ListTile(
-        leading: Icon(icon, color: AppTheme.accentBlue),
-        title: Text(title, style: AppTheme.bodyStyle),
-        trailing: const Icon(Icons.chevron_right, color: AppTheme.mutedText),
-        onTap: onTap,
-      ),
-    );
-  }
+  // ──── Helper Widgets ────
 
-  Widget _buildToggleTile(String title, IconData icon, bool val, Function(bool) onChanged) {
+  Widget _buildUserMetadataCard(
+    BuildContext context,
+    String email,
+    String pincode,
+    String pan, {
+    required Color cardColor,
+    required Color borderColor,
+    required Color mutedColor,
+    required Color onSurface,
+  }) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppTheme.cardBg,
+        color: cardColor,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppTheme.borderColor),
+        border: Border.all(color: borderColor),
       ),
-      child: SwitchListTile.adaptive(
-        secondary: Icon(icon, color: AppTheme.accentBlue),
-        title: Text(title, style: AppTheme.bodyStyle),
-        value: val,
-        activeColor: AppTheme.accentGold,
-        onChanged: onChanged,
-      ),
-    );
-  }
-
-  Widget _buildDropdownLanguageTile() {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      decoration: BoxDecoration(
-        color: AppTheme.cardBg,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppTheme.borderColor),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              const Icon(Icons.language, color: AppTheme.accentBlue),
-              const SizedBox(width: 16),
-              Text('Language preference', style: AppTheme.bodyStyle),
-            ],
-          ),
-          DropdownButton<String>(
-            value: _selectedLanguage,
-            dropdownColor: AppTheme.cardBg,
-            underline: const SizedBox(),
-            icon: const Icon(Icons.arrow_drop_down, color: AppTheme.accentGold),
-            style: AppTheme.bodyStyle.copyWith(color: AppTheme.accentGold, fontWeight: FontWeight.bold),
-            items: const [
-              DropdownMenuItem(value: 'English', child: Text('English')),
-              DropdownMenuItem(value: 'தமிழ்', child: Text('தமிழ்')),
-            ],
-            onChanged: (val) {
-              if (val != null) {
-                setState(() => _selectedLanguage = val);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('Language preference set to $val'), backgroundColor: AppTheme.accentGreen),
-                );
-              }
-            },
-          ),
+          _metadataRow(context, 'Email Address', email.isNotEmpty ? email : 'Not provided', mutedColor: mutedColor, onSurface: onSurface),
+          const SizedBox(height: 8),
+          _metadataRow(context, 'Postal Pincode', pincode.isNotEmpty ? pincode : 'Not provided', mutedColor: mutedColor, onSurface: onSurface),
+          const SizedBox(height: 8),
+          _metadataRow(context, 'PAN Card Number', pan.isNotEmpty ? pan : 'Optional (Not added)', mutedColor: mutedColor, onSurface: onSurface),
         ],
       ),
     );
   }
+
+  Widget _metadataRow(
+    BuildContext context,
+    String label,
+    String value, {
+    required Color mutedColor,
+    required Color onSurface,
+  }) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(label, style: Theme.of(context).textTheme.bodySmall!.copyWith(fontSize: 12, color: mutedColor)),
+        Text(value, style: Theme.of(context).textTheme.bodyLarge!.copyWith(fontWeight: FontWeight.bold, fontSize: 13, color: onSurface)),
+      ],
+    );
+  }
+
+  Widget _buildSettingsTile(
+    BuildContext context,
+    String title,
+    IconData icon, {
+    required Color cardColor,
+    required Color borderColor,
+    required Color iconColor,
+    required Color mutedColor,
+    required Color onSurface,
+    required VoidCallback onTap,
+  }) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      child: Material(
+        color: cardColor,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(color: borderColor),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: ListTile(
+          leading: Icon(icon, color: iconColor),
+          title: Text(title, style: Theme.of(context).textTheme.bodyLarge!.copyWith(color: onSurface)),
+          trailing: Icon(Icons.chevron_right, color: mutedColor),
+          onTap: onTap,
+        ),
+      ),
+    );
+  }
+
 }

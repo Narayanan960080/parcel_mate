@@ -13,6 +13,9 @@ class UserModel extends UserEntity {
     required super.totalDeliveries,
     required super.createdAt,
     required super.isVerified,
+    super.email = '',
+    super.pincode = '',
+    super.panNumber = '',
   });
 
   factory UserModel.fromJson(Map<String, dynamic> json, String documentId) {
@@ -31,6 +34,9 @@ class UserModel extends UserEntity {
               ? DateTime.tryParse(json['createdAt'] as String) ?? DateTime.now()
               : DateTime.now()),
       isVerified: json['isVerified'] ?? false,
+      email: json['email'] ?? '',
+      pincode: json['pincode'] ?? '',
+      panNumber: json['panNumber'] ?? '',
     );
   }
 
@@ -45,6 +51,9 @@ class UserModel extends UserEntity {
       'totalDeliveries': totalDeliveries,
       'createdAt': FieldValue.serverTimestamp(),
       'isVerified': isVerified,
+      'email': email,
+      'pincode': pincode,
+      'panNumber': panNumber,
     };
   }
 
@@ -60,6 +69,9 @@ class UserModel extends UserEntity {
       'totalDeliveries': totalDeliveries,
       'createdAt': createdAt.toIso8601String(),
       'isVerified': isVerified,
+      'email': email,
+      'pincode': pincode,
+      'panNumber': panNumber,
     };
   }
 
@@ -75,6 +87,9 @@ class UserModel extends UserEntity {
       totalDeliveries: entity.totalDeliveries,
       createdAt: entity.createdAt,
       isVerified: entity.isVerified,
+      email: entity.email,
+      pincode: entity.pincode,
+      panNumber: entity.panNumber,
     );
   }
 }

@@ -18,9 +18,9 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final _fromSearchController = TextEditingController();
-  final _toSearchController = TextEditingController();
-  
-  String _dateFilter = 'all'; // 'all' | 'today' | 'tomorrow' | 'week'
+  final _toSearchController   = TextEditingController();
+
+  String _dateFilter  = 'all'; // 'all' | 'today' | 'tomorrow' | 'week'
   DateTime? _selectedDate;
 
   final List<String> _cities = [
@@ -32,7 +32,7 @@ class _HomeScreenState extends State<HomeScreen> {
     'சேலம் (Salem)',
     'மதுரை (Madurai)',
     'கடையநல்லூர் (Kadayanallur)',
-    'திருச்சி (Trichy)'
+    'திருச்சி (Trichy)',
   ];
 
   @override
@@ -55,7 +55,6 @@ class _HomeScreenState extends State<HomeScreen> {
     } else if (_dateFilter == 'tomorrow') {
       filterDate = DateTime.now().add(const Duration(days: 1));
     }
-    
     context.read<TripCubit>().watchTrips(
           fromCity: _fromSearchController.text,
           toCity: _toSearchController.text,
@@ -67,8 +66,8 @@ class _HomeScreenState extends State<HomeScreen> {
     _fromSearchController.clear();
     _toSearchController.clear();
     setState(() {
-      _dateFilter = 'all';
-      _selectedDate = null;
+      _dateFilter    = 'all';
+      _selectedDate  = null;
     });
     _searchTrips();
   }
@@ -83,15 +82,13 @@ class _HomeScreenState extends State<HomeScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            _buildSearchSection(),
-            _buildDateFilterSection(),
+            _buildSearchSection(context),
+            _buildDateFilterSection(context),
             Expanded(
               child: RefreshIndicator(
-                onRefresh: () async {
-                  _searchTrips();
-                },
+                onRefresh: () async => _searchTrips(),
                 color: AppTheme.accentGold,
-                backgroundColor: AppTheme.cardBg,
+                backgroundColor: Theme.of(context).cardColor,
                 child: BlocBuilder<TripCubit, TripState>(
                   builder: (context, state) {
                     if (state is TripLoading) {
@@ -101,45 +98,50 @@ class _HomeScreenState extends State<HomeScreen> {
                       );
                     } else if (state is TripsLoaded) {
                       final trips = state.trips;
-                      
+
                       final authState = context.read<AuthCubit>().state;
                       String? currentUserId;
                       if (authState is AuthAuthenticated) {
                         currentUserId = authState.user.id;
                       }
 
-                      // Exclude the user's own trips from the search results
                       List<TripEntity> filteredTrips = trips;
                       if (currentUserId != null) {
-                        filteredTrips = filteredTrips.where((t) => t.travellerId != currentUserId).toList();
+                        filteredTrips = filteredTrips
+                            .where((t) => t.travellerId != currentUserId)
+                            .toList();
                       }
 
-                      // Client side filtering for 'This Week'
                       if (_dateFilter == 'week') {
-                        final now = DateTime.now();
+                        final now     = DateTime.now();
                         final weekEnd = now.add(const Duration(days: 7));
-                        filteredTrips = filteredTrips.where((t) => 
-                          t.travelDate.isAfter(now.subtract(const Duration(days: 1))) &&
-                          t.travelDate.isBefore(weekEnd)
-                        ).toList();
+                        filteredTrips = filteredTrips
+                            .where((t) =>
+                                t.travelDate.isAfter(
+                                    now.subtract(const Duration(days: 1))) &&
+                                t.travelDate.isBefore(weekEnd))
+                            .toList();
                       }
 
-                      if (filteredTrips.isEmpty) {
-                        return _buildEmptyState();
-                      }
+                      if (filteredTrips.isEmpty) return _buildEmptyState(context);
 
                       return ListView.builder(
-                        padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 12.0),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 24.0, vertical: 12.0),
                         itemCount: filteredTrips.length,
-                        itemBuilder: (context, index) {
-                          final trip = filteredTrips[index];
-                          return _buildTripCard(trip);
-                        },
+                        itemBuilder: (context, index) =>
+                            _buildTripCard(context, filteredTrips[index]),
                       );
                     } else if (state is TripError) {
-                      return Center(child: Text('Error: ${state.message}', style: AppTheme.bodyStyle.copyWith(color: AppTheme.errorRed)));
+                      return Center(
+                        child: Text('Error: ${state.message}',
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodyLarge!
+                                .copyWith(color: AppTheme.errorRed)),
+                      );
                     }
-                    return _buildEmptyState();
+                    return _buildEmptyState(context);
                   },
                 ),
               ),
@@ -150,14 +152,19 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildSearchSection() {
+  // ── Search card ────────────────────────────────────────────────────────────
+  Widget _buildSearchSection(BuildContext context) {
+    final isDark    = Theme.of(context).brightness == Brightness.dark;
+    final cardBg    = isDark ? AppTheme.cardBg      : AppTheme.lightCardBg;
+    final border    = isDark ? AppTheme.borderColor : AppTheme.lightBorderColor;
+
     return Container(
       padding: const EdgeInsets.all(20),
       margin: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppTheme.cardBg,
+        color: cardBg,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.borderColor),
+        border: Border.all(color: border, width: 0.5),
       ),
       child: Column(
         children: [
@@ -165,17 +172,28 @@ class _HomeScreenState extends State<HomeScreen> {
             children: [
               Expanded(
                 child: _buildSearchDropdown(
+                  context,
                   controller: _fromSearchController,
                   hint: 'From City',
                   icon: Icons.my_location,
                 ),
               ),
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 8.0),
-                child: Icon(Icons.compare_arrows, color: AppTheme.accentGold),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8.0),
+                child: Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: AppTheme.accentGold.withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: const Icon(Icons.compare_arrows,
+                      color: AppTheme.accentGold, size: 18),
+                ),
               ),
               Expanded(
                 child: _buildSearchDropdown(
+                  context,
                   controller: _toSearchController,
                   hint: 'To City',
                   icon: Icons.location_on,
@@ -208,74 +226,157 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildSearchDropdown({
+  void _showCityPicker(
+    BuildContext context, {
+    required TextEditingController controller,
+    required String title,
+  }) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Theme.of(context).brightness == Brightness.dark ? AppTheme.cardBg : AppTheme.lightCardBg,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) {
+        final isDark = Theme.of(ctx).brightness == Brightness.dark;
+        final currentSelection = controller.text;
+        return Padding(
+          padding: const EdgeInsets.all(24.0),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 50,
+                  height: 5,
+                  decoration: BoxDecoration(
+                    color: isDark ? AppTheme.borderColor : AppTheme.lightBorderColor,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+              Text(
+                title,
+                style: Theme.of(ctx).textTheme.titleLarge!.copyWith(color: AppTheme.accentGold, fontSize: 18),
+              ),
+              const SizedBox(height: 16),
+              Flexible(
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  itemCount: _cities.length,
+                  separatorBuilder: (c, i) => Divider(
+                    color: isDark ? AppTheme.borderColor : AppTheme.lightBorderColor,
+                    height: 1,
+                  ),
+                  itemBuilder: (context, index) {
+                    final city = _cities[index];
+                    final isSelected = currentSelection == city;
+                    return ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(
+                        city,
+                        style: Theme.of(context).textTheme.bodyLarge!.copyWith(
+                          color: isSelected ? AppTheme.accentGold : (isDark ? Colors.white : AppTheme.lightOnSurface),
+                          fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                        ),
+                      ),
+                      trailing: isSelected 
+                          ? const Icon(Icons.check_circle, color: AppTheme.accentGold) 
+                          : null,
+                      onTap: () {
+                        setState(() {
+                          controller.text = city;
+                        });
+                        Navigator.pop(ctx);
+                        _searchTrips();
+                      },
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  // ── City dropdown trigger ──────────────────────────────────────────────────
+  Widget _buildSearchDropdown(
+    BuildContext context, {
     required TextEditingController controller,
     required String hint,
     required IconData icon,
   }) {
-    return Container(
-      height: 48,
-      padding: const EdgeInsets.symmetric(horizontal: 10),
-      decoration: BoxDecoration(
-        color: AppTheme.inputBg,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppTheme.borderColor),
-      ),
-      child: Row(
-        children: [
-          Icon(icon, color: AppTheme.accentBlue, size: 16),
-          const SizedBox(width: 8),
-          Expanded(
-            child: DropdownButtonHideUnderline(
-              child: DropdownButton<String>(
-                value: controller.text.isEmpty ? null : controller.text,
-                hint: Text(hint, style: AppTheme.captionStyle),
-                dropdownColor: AppTheme.cardBg,
-                icon: const Icon(Icons.arrow_drop_down, color: AppTheme.accentGold),
-                style: AppTheme.bodyStyle,
-                isExpanded: true,
-                items: _cities.map((city) {
-                  return DropdownMenuItem<String>(
-                    value: city,
-                    child: Text(city, overflow: TextOverflow.ellipsis),
-                  );
-                }).toList(),
-                onChanged: (val) {
-                  setState(() {
-                    controller.text = val ?? '';
-                  });
-                  _searchTrips();
-                },
+    final isDark     = Theme.of(context).brightness == Brightness.dark;
+    final inputBg    = isDark ? AppTheme.inputBg      : AppTheme.lightCardBg;
+    final border     = isDark ? AppTheme.borderColor  : AppTheme.lightBorderColor;
+    final iconColor  = isDark ? AppTheme.accentBlue   : AppTheme.lightLabelCaps;
+    final textStyle  = Theme.of(context).textTheme.bodyLarge;
+
+    return InkWell(
+      onTap: () => _showCityPicker(context, controller: controller, title: 'Select $hint'),
+      borderRadius: BorderRadius.circular(10),
+      child: Container(
+        height: 48,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        decoration: BoxDecoration(
+          color: inputBg,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: border, width: 1.0),
+        ),
+        child: Row(
+          children: [
+            Icon(icon, color: iconColor, size: 16),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                controller.text.isEmpty ? hint : controller.text,
+                style: textStyle!.copyWith(
+                  color: controller.text.isEmpty
+                      ? (isDark ? AppTheme.mutedText : AppTheme.lightHintText)
+                      : AppTheme.accentGold,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ),
-          ),
-        ],
+            const Icon(Icons.arrow_drop_down, color: AppTheme.accentGold),
+          ],
+        ),
       ),
     );
   }
 
-  Widget _buildDateFilterSection() {
+  // ── Date filter pills ──────────────────────────────────────────────────────
+  Widget _buildDateFilterSection(BuildContext context) {
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.only(left: 16, right: 16, bottom: 8),
       child: Row(
         children: [
-          _datePill('All Trips', 'all'),
-          _datePill('Today', 'today'),
-          _datePill('Tomorrow', 'tomorrow'),
-          _datePill('This Week', 'week'),
-          _dateCustomPickerPill(),
+          _datePill(context, 'All Trips', 'all'),
+          _datePill(context, 'Today', 'today'),
+          _datePill(context, 'Tomorrow', 'tomorrow'),
+          _datePill(context, 'This Week', 'week'),
+          _dateCustomPickerPill(context),
         ],
       ),
     );
   }
 
-  Widget _datePill(String label, String code) {
-    final isSelected = _dateFilter == code;
+  Widget _datePill(BuildContext context, String label, String code) {
+    final isDark      = Theme.of(context).brightness == Brightness.dark;
+    final isSelected  = _dateFilter == code;
+    final inactiveBg  = isDark ? AppTheme.cardBg      : AppTheme.lightCardBg;
+    final inactiveBdr = isDark ? AppTheme.borderColor : AppTheme.lightBorderColor;
+    final inactiveText= isDark ? Colors.white         : AppTheme.lightOnSurface;
+
     return GestureDetector(
       onTap: () {
         setState(() {
-          _dateFilter = code;
+          _dateFilter   = code;
           _selectedDate = null;
         });
         _searchTrips();
@@ -284,52 +385,55 @@ class _HomeScreenState extends State<HomeScreen> {
         margin: const EdgeInsets.only(right: 8),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         decoration: BoxDecoration(
-          color: isSelected ? AppTheme.accentGold : AppTheme.cardBg,
+          color: isSelected ? AppTheme.accentGold : inactiveBg,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: isSelected ? AppTheme.accentGold : AppTheme.borderColor),
+          border: Border.all(
+              color: isSelected ? AppTheme.accentGold : inactiveBdr),
         ),
         child: Text(
           label,
-          style: AppTheme.captionStyle.copyWith(
+          style: Theme.of(context).textTheme.bodySmall!.copyWith(
             fontWeight: FontWeight.bold,
-            color: isSelected ? AppTheme.primaryBg : Colors.white,
+            color: isSelected ? AppTheme.lightOnSurface : inactiveText,
           ),
         ),
       ),
     );
   }
 
-  Widget _dateCustomPickerPill() {
-    final isSelected = _selectedDate != null;
-    final label = isSelected 
-        ? DateFormat('dd MMM').format(_selectedDate!) 
+  Widget _dateCustomPickerPill(BuildContext context) {
+    final isDark      = Theme.of(context).brightness == Brightness.dark;
+    final isSelected  = _selectedDate != null;
+    final label       = isSelected
+        ? DateFormat('dd MMM').format(_selectedDate!)
         : 'Select Date 📅';
+    final inactiveBg  = isDark ? AppTheme.cardBg      : AppTheme.lightCardBg;
+    final inactiveBdr = isDark ? AppTheme.borderColor : AppTheme.lightBorderColor;
+    final inactiveText= isDark ? Colors.white         : AppTheme.lightOnSurface;
 
     return GestureDetector(
       onTap: () async {
         final picked = await showDatePicker(
           context: context,
           initialDate: DateTime.now(),
-          firstDate: DateTime.now(),
-          lastDate: DateTime.now().add(const Duration(days: 60)),
-          builder: (context, child) {
-            return Theme(
-              data: Theme.of(context).copyWith(
-                colorScheme: const ColorScheme.dark(
-                  primary: AppTheme.accentGold,
-                  onPrimary: AppTheme.primaryBg,
-                  surface: AppTheme.cardBg,
-                  onSurface: Colors.white,
-                ),
+          firstDate:   DateTime.now(),
+          lastDate:    DateTime.now().add(const Duration(days: 60)),
+          builder: (context, child) => Theme(
+            data: Theme.of(context).copyWith(
+              colorScheme: const ColorScheme.dark(
+                primary:   AppTheme.accentGold,
+                onPrimary: AppTheme.primaryBg,
+                surface:   AppTheme.cardBg,
+                onSurface: Colors.white,
               ),
-              child: child!,
-            );
-          },
+            ),
+            child: child!,
+          ),
         );
         if (picked != null) {
           setState(() {
             _selectedDate = picked;
-            _dateFilter = 'custom';
+            _dateFilter   = 'custom';
           });
           _searchTrips();
         }
@@ -338,22 +442,29 @@ class _HomeScreenState extends State<HomeScreen> {
         margin: const EdgeInsets.only(right: 8),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         decoration: BoxDecoration(
-          color: isSelected ? AppTheme.accentGold : AppTheme.cardBg,
+          color: isSelected ? AppTheme.accentGold : inactiveBg,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: isSelected ? AppTheme.accentGold : AppTheme.borderColor),
+          border: Border.all(
+              color: isSelected ? AppTheme.accentGold : inactiveBdr),
         ),
         child: Text(
           label,
-          style: AppTheme.captionStyle.copyWith(
+          style: Theme.of(context).textTheme.bodySmall!.copyWith(
             fontWeight: FontWeight.bold,
-            color: isSelected ? AppTheme.primaryBg : Colors.white,
+            color: isSelected ? AppTheme.lightOnSurface : inactiveText,
           ),
         ),
       ),
     );
   }
 
-  Widget _buildEmptyState() {
+  // ── Empty state ────────────────────────────────────────────────────────────
+  Widget _buildEmptyState(BuildContext context) {
+    final isDark   = Theme.of(context).brightness == Brightness.dark;
+    final iconBg   = isDark ? AppTheme.cardBg      : AppTheme.lightEmptyIconBg;
+    final border   = isDark ? AppTheme.borderColor : AppTheme.lightBorderColor;
+    final iconClr  = isDark ? AppTheme.mutedText   : AppTheme.lightEmptyIconColor;
+
     return Center(
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -364,26 +475,24 @@ class _HomeScreenState extends State<HomeScreen> {
             Container(
               padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
-                color: AppTheme.cardBg,
+                color: iconBg,
                 shape: BoxShape.circle,
-                border: Border.all(color: AppTheme.borderColor),
+                border: Border.all(color: border, width: 0.5),
               ),
-              child: const Icon(
-                Icons.search_off_outlined,
-                size: 64,
-                color: AppTheme.mutedText,
-              ),
+              child: Icon(Icons.search_off_outlined, size: 64, color: iconClr),
             ),
             const SizedBox(height: 24),
             Text(
               'No Trips Found',
-              style: AppTheme.titleStyle.copyWith(color: AppTheme.accentGold),
+              style: Theme.of(context).textTheme.titleLarge!.copyWith(
+                color: AppTheme.accentGold,
+              ),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 8),
             Text(
               'No travellers on this route yet. Check tomorrow!',
-              style: AppTheme.captionStyle,
+              style: Theme.of(context).textTheme.bodySmall,
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 32),
@@ -398,25 +507,31 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildTripCard(TripEntity trip) {
+  // ── Trip card ──────────────────────────────────────────────────────────────
+  Widget _buildTripCard(BuildContext context, TripEntity trip) {
+    final isDark   = Theme.of(context).brightness == Brightness.dark;
+    final cardBg   = isDark ? AppTheme.cardBg      : AppTheme.lightCardBg;
+    final border   = isDark ? AppTheme.borderColor : AppTheme.lightBorderColor;
+    final muted    = isDark ? AppTheme.mutedText   : AppTheme.lightMutedText;
+    final onSurf   = isDark ? Colors.white         : AppTheme.lightOnSurface;
+    final priceClr = isDark ? AppTheme.accentGreen : AppTheme.lightAccentGreen;
+
     IconData modeIcon = Icons.directions_bus;
-    if (trip.travelMode == 'train') {
-      modeIcon = Icons.train;
-    } else if (trip.travelMode == 'car') {
-      modeIcon = Icons.directions_car;
-    }
+    if (trip.travelMode == 'train') modeIcon = Icons.train;
+    if (trip.travelMode == 'car')   modeIcon = Icons.directions_car;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppTheme.cardBg,
+        color: cardBg,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.borderColor),
+        border: Border.all(color: border, width: 0.5),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Traveller row
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -424,25 +539,40 @@ class _HomeScreenState extends State<HomeScreen> {
                 children: [
                   CircleAvatar(
                     radius: 20,
-                    backgroundColor: AppTheme.accentGold.withOpacity(0.15),
+                    backgroundColor: AppTheme.accentGold.withValues(alpha: 0.15),
                     child: Text(
-                      trip.travellerName.isNotEmpty ? trip.travellerName[0].toUpperCase() : 'T',
-                      style: AppTheme.bodyStyle.copyWith(color: AppTheme.accentGold, fontWeight: FontWeight.bold),
+                      trip.travellerName.isNotEmpty
+                          ? trip.travellerName[0].toUpperCase()
+                          : 'T',
+                      style: Theme.of(context).textTheme.bodyLarge!.copyWith(
+                        color: AppTheme.accentGold,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 10),
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(trip.travellerName, style: AppTheme.bodyStyle.copyWith(fontWeight: FontWeight.bold)),
+                      Text(
+                        trip.travellerName,
+                        style: Theme.of(context)
+                            .textTheme
+                            .bodyLarge!
+                            .copyWith(fontWeight: FontWeight.bold, color: onSurf),
+                      ),
                       const SizedBox(height: 2),
                       Row(
                         children: [
-                          const Icon(Icons.star, color: AppTheme.accentGold, size: 14),
+                          const Icon(Icons.star,
+                              color: AppTheme.accentGold, size: 14),
                           const SizedBox(width: 4),
                           Text(
                             '${trip.travellerRating.toStringAsFixed(1)} Rating',
-                            style: AppTheme.captionStyle.copyWith(fontWeight: FontWeight.bold),
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodySmall!
+                                .copyWith(fontWeight: FontWeight.bold),
                           ),
                         ],
                       ),
@@ -453,45 +583,50 @@ class _HomeScreenState extends State<HomeScreen> {
               Icon(modeIcon, color: AppTheme.accentGold, size: 24),
             ],
           ),
-          const Divider(color: AppTheme.borderColor, height: 24),
+          Divider(color: border, height: 24),
+          // Route
           Text(
             '${trip.fromCity} ➔ ${trip.toCity}',
-            style: AppTheme.bodyStyle.copyWith(fontWeight: FontWeight.bold, fontSize: 16),
+            style: Theme.of(context).textTheme.bodyLarge!.copyWith(
+              fontWeight: FontWeight.bold,
+              fontSize: 16,
+              color: onSurf,
+            ),
           ),
           const SizedBox(height: 8),
           Row(
             children: [
-              const Icon(Icons.calendar_today, size: 14, color: AppTheme.mutedText),
+              Icon(Icons.calendar_today, size: 14, color: muted),
               const SizedBox(width: 6),
               Text(
                 DateFormat('dd MMM yyyy').format(trip.travelDate),
-                style: AppTheme.captionStyle,
+                style: Theme.of(context).textTheme.bodySmall!.copyWith(color: muted),
               ),
               const SizedBox(width: 16),
-              const Icon(Icons.access_time, size: 14, color: AppTheme.mutedText),
+              Icon(Icons.access_time, size: 14, color: muted),
               const SizedBox(width: 6),
               Text(
                 trip.departureTime,
-                style: AppTheme.captionStyle,
+                style: Theme.of(context).textTheme.bodySmall!.copyWith(color: muted),
               ),
             ],
           ),
           const SizedBox(height: 8),
           Row(
             children: [
-              const Icon(Icons.pin_drop, size: 14, color: AppTheme.mutedText),
+              Icon(Icons.pin_drop, size: 14, color: muted),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
                   trip.departurePoint,
-                  style: AppTheme.captionStyle,
+                  style: Theme.of(context).textTheme.bodySmall!.copyWith(color: muted),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
             ],
           ),
-          const Divider(color: AppTheme.borderColor, height: 24),
+          Divider(color: border, height: 24),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -500,12 +635,17 @@ class _HomeScreenState extends State<HomeScreen> {
                 children: [
                   Text(
                     '₹${trip.pricePerParcel.toStringAsFixed(0)} / parcel',
-                    style: AppTheme.titleStyle.copyWith(fontSize: 18, color: AppTheme.accentGreen),
+                    style: Theme.of(context).textTheme.titleLarge!.copyWith(
+                      fontSize: 18,
+                      color: priceClr,
+                    ),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     '${trip.slotsAvailable} Slots Available',
-                    style: AppTheme.captionStyle.copyWith(color: AppTheme.accentBlue),
+                    style: Theme.of(context).textTheme.bodySmall!.copyWith(
+                      color: isDark ? AppTheme.accentBlue : AppTheme.lightLabelCaps,
+                    ),
                   ),
                 ],
               ),
