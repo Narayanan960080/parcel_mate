@@ -9,6 +9,7 @@ import 'package:parcel_mate/features/auth/presentation/blocs/auth_cubit.dart';
 import 'package:parcel_mate/features/auth/presentation/screens/profile_setup_screen.dart';
 import 'package:parcel_mate/core/widgets/snackbar_utils.dart';
 import 'package:smart_auth/smart_auth.dart';
+import 'package:parcel_mate/core/services/deep_link_service.dart';
 
 class OtpScreen extends StatefulWidget {
   final String phone;
@@ -133,7 +134,13 @@ class _OtpScreenState extends State<OtpScreen> {
             (route) => false,
           );
         } else if (state is AuthAuthenticated) {
-          Navigator.of(context).pushNamedAndRemoveUntil('/shell', (route) => false);
+          final pending = DeepLinkService.pendingRoute;
+          if (pending != null) {
+            DeepLinkService.clearPendingRoute();
+            Navigator.of(context).pushNamedAndRemoveUntil(pending, (route) => false);
+          } else {
+            Navigator.of(context).pushNamedAndRemoveUntil('/shell', (route) => false);
+          }
         } else if (state is AuthError) {
           setState(() => _isError = true);
           SnackBarUtils.showError(context, state.message);

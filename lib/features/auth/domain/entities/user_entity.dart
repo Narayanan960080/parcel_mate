@@ -12,6 +12,8 @@ class UserEntity {
   final String email;
   final String pincode;
   final String panNumber;
+  final String fcmToken;
+  final String utmSource;
 
   const UserEntity({
     required this.id,
@@ -27,6 +29,8 @@ class UserEntity {
     this.email = '',
     this.pincode = '',
     this.panNumber = '',
+    this.fcmToken = '',
+    this.utmSource = '',
   });
 
   UserEntity copyWith({
@@ -43,6 +47,8 @@ class UserEntity {
     String? email,
     String? pincode,
     String? panNumber,
+    String? fcmToken,
+    String? utmSource,
   }) {
     return UserEntity(
       id: id ?? this.id,
@@ -58,6 +64,8 @@ class UserEntity {
       email: email ?? this.email,
       pincode: pincode ?? this.pincode,
       panNumber: panNumber ?? this.panNumber,
+      fcmToken: fcmToken ?? this.fcmToken,
+      utmSource: utmSource ?? this.utmSource,
     );
   }
 }

@@ -2,6 +2,9 @@ import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:parcel_mate/features/auth/domain/entities/user_entity.dart';
 import 'package:parcel_mate/features/auth/domain/repositories/auth_repository.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:parcel_mate/core/config/app_config.dart';
+import 'package:parcel_mate/core/services/notification_service.dart';
 
 abstract class AuthState {
   const AuthState();
@@ -46,6 +49,7 @@ class AuthCubit extends Cubit<AuthState> {
     _authSubscription?.cancel();
     _authSubscription = _authRepository.onAuthStateChanged.listen((user) {
       if (user == null) {
+        NotificationService().stopListeningNotifications();
         emit(AuthUnauthenticated());
       } else if (user.name.isEmpty) {
         emit(AuthProfileSetupRequired(user.id, user.phone));
@@ -56,10 +60,35 @@ class AuthCubit extends Cubit<AuthState> {
           activeRole = 'traveller';
         }
         emit(AuthAuthenticated(user, activeRole));
+
+        // Save FCM token and UTM source in background
+        _authRepository.saveFcmTokenAndUtmSource(user.id);
+
+        // Start listening to notifications
+        NotificationService().startListeningNotifications(user.id);
+
+        // Update FCM notification topics (segments)
+        _updateNotificationTopics(user, activeRole);
       }
     }, onError: (e) {
       emit(AuthError(e.toString()));
     });
+  }
+
+  void _updateNotificationTopics(UserEntity user, String activeRole) {
+    if (AppConfig.isFirebaseAvailable) {
+      try {
+        final fcm = FirebaseMessaging.instance;
+        fcm.subscribeToTopic('all_users');
+        if (activeRole == 'sender') {
+          fcm.subscribeToTopic('role_sender');
+          fcm.unsubscribeFromTopic('role_traveller');
+        } else if (activeRole == 'traveller') {
+          fcm.subscribeToTopic('role_traveller');
+          fcm.unsubscribeFromTopic('role_sender');
+        }
+      } catch (_) {}
+    }
   }
 
   Future<void> sendOtp(String phone) async {
@@ -144,12 +173,25 @@ class AuthCubit extends Cubit<AuthState> {
     if (currentState is AuthAuthenticated) {
       final newRole = currentState.activeRole == 'sender' ? 'traveller' : 'sender';
       emit(AuthAuthenticated(currentState.user, newRole));
+      _updateNotificationTopics(currentState.user, newRole);
     }
   }
 
   Future<void> signOut() async {
     emit(AuthLoading());
     try {
+      final currentState = state;
+      if (currentState is AuthAuthenticated) {
+        if (AppConfig.isFirebaseAvailable) {
+          try {
+            final fcm = FirebaseMessaging.instance;
+            await fcm.unsubscribeFromTopic('all_users');
+            await fcm.unsubscribeFromTopic('role_sender');
+            await fcm.unsubscribeFromTopic('role_traveller');
+          } catch (_) {}
+        }
+      }
+      NotificationService().stopListeningNotifications();
       await _authRepository.signOut();
       emit(AuthUnauthenticated());
     } catch (e) {

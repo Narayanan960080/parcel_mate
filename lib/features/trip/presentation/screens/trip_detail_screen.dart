@@ -10,6 +10,8 @@ import 'package:parcel_mate/features/trip/domain/entities/trip_entity.dart';
 import 'package:parcel_mate/features/trip/domain/repositories/trip_repository.dart';
 import 'package:parcel_mate/features/trip/presentation/blocs/trip_cubit.dart';
 import 'package:parcel_mate/features/chat/presentation/screens/chat_screen.dart';
+import 'package:parcel_mate/features/auth/presentation/blocs/auth_cubit.dart';
+import 'package:parcel_mate/core/services/deep_link_service.dart';
 
 class TripDetailScreen extends StatelessWidget {
   final String tripId;
@@ -17,6 +19,17 @@ class TripDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final authState = context.read<AuthCubit>().state;
+    if (authState is! AuthAuthenticated) {
+      DeepLinkService.setPendingRoute(ModalRoute.of(context)?.settings.name);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        Navigator.of(context).pushReplacementNamed('/login');
+      });
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator(color: AppTheme.accentGold)),
+      );
+    }
+
     return MultiBlocProvider(
       providers: [
         BlocProvider<TripCubit>(

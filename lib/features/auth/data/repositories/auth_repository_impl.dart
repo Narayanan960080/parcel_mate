@@ -6,8 +6,9 @@ import 'package:parcel_mate/core/network/mock_database.dart';
 import 'package:parcel_mate/features/auth/data/models/user_model.dart';
 import 'package:parcel_mate/features/auth/domain/entities/user_entity.dart';
 import 'package:parcel_mate/features/auth/domain/repositories/auth_repository.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:parcel_mate/core/config/app_config.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class AuthRepositoryImpl implements AuthRepository {
   fb.FirebaseAuth get _firebaseAuth => fb.FirebaseAuth.instance;
@@ -16,6 +17,39 @@ class AuthRepositoryImpl implements AuthRepository {
   String? _verificationId;
 
   bool get _isFirebaseAvailable => AppConfig.isFirebaseAvailable;
+
+  @override
+  Future<void> saveFcmTokenAndUtmSource(String userId) async {
+    String? token;
+    if (_isFirebaseAvailable) {
+      try {
+        token = await FirebaseMessaging.instance.getToken();
+      } catch (_) {}
+    } else {
+      token = 'mock_fcm_token_${userId.substring(0, userId.length > 4 ? 4 : userId.length)}';
+    }
+
+    String? utmSource;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      utmSource = prefs.getString('utm_source');
+    } catch (_) {}
+
+    if (!_isFirebaseAvailable) {
+      await _mockDb.mockSaveFcmAndUtm(userId, token, utmSource);
+      return;
+    }
+
+    try {
+      final data = <String, dynamic>{};
+      if (token != null) data['fcmToken'] = token;
+      if (utmSource != null) data['utmSource'] = utmSource;
+
+      if (data.isNotEmpty) {
+        await _firestore.collection('users').doc(userId).set(data, SetOptions(merge: true));
+      }
+    } catch (_) {}
+  }
 
   @override
   Stream<UserEntity?> get onAuthStateChanged {

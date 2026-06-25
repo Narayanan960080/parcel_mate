@@ -7,6 +7,8 @@ import 'package:parcel_mate/features/booking/domain/repositories/booking_reposit
 import 'package:parcel_mate/features/booking/presentation/blocs/booking_cubit.dart';
 import 'package:parcel_mate/features/booking/presentation/widgets/tracking_timeline.dart';
 import 'package:parcel_mate/features/chat/presentation/screens/chat_screen.dart';
+import 'package:parcel_mate/features/auth/presentation/blocs/auth_cubit.dart';
+import 'package:parcel_mate/core/services/deep_link_service.dart';
 
 class TrackingScreen extends StatelessWidget {
   final String bookingId;
@@ -14,6 +16,17 @@ class TrackingScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final authState = context.read<AuthCubit>().state;
+    if (authState is! AuthAuthenticated) {
+      DeepLinkService.setPendingRoute(ModalRoute.of(context)?.settings.name);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        Navigator.of(context).pushReplacementNamed('/login');
+      });
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator(color: AppTheme.accentGold)),
+      );
+    }
+
     return BlocProvider<BookingCubit>(
       create: (context) => BookingCubit(context.read<BookingRepository>())..watchBookingById(bookingId),
       child: _TrackingScreenContent(bookingId: bookingId),

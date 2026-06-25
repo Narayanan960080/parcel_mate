@@ -16,6 +16,8 @@ class UserModel extends UserEntity {
     super.email = '',
     super.pincode = '',
     super.panNumber = '',
+    super.fcmToken = '',
+    super.utmSource = '',
   });
 
   factory UserModel.fromJson(Map<String, dynamic> json, String documentId) {
@@ -37,6 +39,8 @@ class UserModel extends UserEntity {
       email: json['email'] ?? '',
       pincode: json['pincode'] ?? '',
       panNumber: json['panNumber'] ?? '',
+      fcmToken: json['fcmToken'] ?? '',
+      utmSource: json['utmSource'] ?? '',
     );
   }
 
@@ -54,6 +58,8 @@ class UserModel extends UserEntity {
       'email': email,
       'pincode': pincode,
       'panNumber': panNumber,
+      'fcmToken': fcmToken,
+      'utmSource': utmSource,
     };
   }
 
@@ -72,6 +78,8 @@ class UserModel extends UserEntity {
       'email': email,
       'pincode': pincode,
       'panNumber': panNumber,
+      'fcmToken': fcmToken,
+      'utmSource': utmSource,
     };
   }
 
@@ -90,6 +98,8 @@ class UserModel extends UserEntity {
       email: entity.email,
       pincode: entity.pincode,
       panNumber: entity.panNumber,
+      fcmToken: entity.fcmToken,
+      utmSource: entity.utmSource,
     );
   }
 }

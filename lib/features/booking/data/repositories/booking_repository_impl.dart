@@ -5,8 +5,8 @@ import 'package:parcel_mate/core/network/mock_database.dart';
 import 'package:parcel_mate/features/booking/data/models/booking_model.dart';
 import 'package:parcel_mate/features/booking/domain/entities/booking_entity.dart';
 import 'package:parcel_mate/features/booking/domain/repositories/booking_repository.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:parcel_mate/core/config/app_config.dart';
+import 'package:parcel_mate/core/services/notification_service.dart';
 
 class BookingRepositoryImpl implements BookingRepository {
   FirebaseFirestore get _firestore => FirebaseFirestore.instance;
@@ -46,6 +46,13 @@ class BookingRepositoryImpl implements BookingRepository {
           'slotsBooked': slotsBooked + 1,
         });
       });
+
+      // Send new booking notification to traveller
+      await NotificationService().sendNotification(
+        userId: booking.travellerId,
+        title: 'New Parcel Booking! 📦',
+        body: 'A sender booked a slot for: ${booking.parcelDescription}',
+      );
     } catch (e) {
       throw FirestoreFailure(e.toString());
     }
@@ -118,6 +125,47 @@ class BookingRepositoryImpl implements BookingRepository {
         'status': status,
         if (status == 'delivered') 'deliveredAt': FieldValue.serverTimestamp(),
       });
+
+      final doc = await _firestore.collection('bookings').doc(bookingId).get();
+      if (doc.exists && doc.data() != null) {
+        final booking = BookingModel.fromJson(doc.data()!, doc.id);
+        
+        String title = 'Booking Status Updated';
+        String body = 'Your parcel status has changed to ${status.replaceAll('_', ' ')}';
+        String? targetUserId;
+        
+        if (status == 'picked_up') {
+          title = 'Parcel Picked Up! 🤝';
+          body = 'Traveller has collected your parcel: ${booking.parcelDescription}';
+          targetUserId = booking.senderId;
+        } else if (status == 'in_transit') {
+          title = 'Parcel In Transit! 🚌';
+          body = 'Your parcel "${booking.parcelDescription}" is now in transit.';
+          targetUserId = booking.senderId;
+        } else if (status == 'payment_requested') {
+          title = 'Payment Release Requested 💰';
+          body = 'Traveller requested release of payment for: ${booking.parcelDescription}';
+          targetUserId = booking.senderId;
+        } else if (status == 'delivered') {
+          title = 'Parcel Delivered! 📦';
+          body = 'Your parcel "${booking.parcelDescription}" has been delivered.';
+          targetUserId = booking.senderId;
+          
+          await NotificationService().sendNotification(
+            userId: booking.travellerId,
+            title: 'Parcel Delivered! 🎉',
+            body: 'You successfully delivered "${booking.parcelDescription}". Payment released!',
+          );
+        }
+        
+        if (targetUserId != null) {
+          await NotificationService().sendNotification(
+            userId: targetUserId,
+            title: title,
+            body: body,
+          );
+        }
+      }
     } catch (e) {
       throw FirestoreFailure(e.toString());
     }
@@ -138,6 +186,8 @@ class BookingRepositoryImpl implements BookingRepository {
       }
       
       final travellerId = doc.get('travellerId') as String;
+      final senderId = doc.get('senderId') as String;
+      final desc = doc.get('parcelDescription') as String? ?? 'parcel';
       
       await _firestore.collection('bookings').doc(bookingId).update({
         'status': 'delivered',
@@ -147,6 +197,19 @@ class BookingRepositoryImpl implements BookingRepository {
       await _firestore.collection('users').doc(travellerId).update({
         'totalDeliveries': FieldValue.increment(1),
       });
+
+      // Send delivery confirmation notifications
+      await NotificationService().sendNotification(
+        userId: senderId,
+        title: 'Parcel Delivered! 🎉',
+        body: 'Your parcel "$desc" has been successfully delivered and payment is released.',
+      );
+      
+      await NotificationService().sendNotification(
+        userId: travellerId,
+        title: 'Parcel Delivered successfully! 📦',
+        body: 'You successfully delivered "$desc". Payment released!',
+      );
       
       return true;
     } catch (e) {
@@ -168,9 +231,19 @@ class BookingRepositoryImpl implements BookingRepository {
         return false;
       }
       
+      final senderId = doc.get('senderId') as String;
+      final desc = doc.get('parcelDescription') as String? ?? 'parcel';
+
       await _firestore.collection('bookings').doc(bookingId).update({
         'status': 'picked_up',
       });
+
+      // Send pickup confirmation notification
+      await NotificationService().sendNotification(
+        userId: senderId,
+        title: 'Parcel Picked Up! 🤝',
+        body: 'Traveller has collected your parcel "$desc" after verified OTP code.',
+      );
       
       return true;
     } catch (e) {

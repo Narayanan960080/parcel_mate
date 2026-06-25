@@ -5,6 +5,7 @@ import 'package:parcel_mate/features/auth/data/models/user_model.dart';
 import 'package:parcel_mate/features/trip/data/models/trip_model.dart';
 import 'package:parcel_mate/features/booking/data/models/booking_model.dart';
 import 'package:parcel_mate/features/chat/data/models/message_model.dart';
+import 'package:parcel_mate/core/services/notification_service.dart';
 
 class MockDatabase {
   static final MockDatabase _instance = MockDatabase._internal();
@@ -55,6 +56,8 @@ class MockDatabase {
         final email = prefs.getString('mock_user_email') ?? '';
         final pincode = prefs.getString('mock_user_pincode') ?? '';
         final panNumber = prefs.getString('mock_user_pan') ?? '';
+        final fcmToken = prefs.getString('mock_user_fcm') ?? '';
+        final utmSource = prefs.getString('mock_user_utm_source') ?? '';
 
         final user = UserModel(
           id: id,
@@ -70,6 +73,8 @@ class MockDatabase {
           email: email,
           pincode: pincode,
           panNumber: panNumber,
+          fcmToken: fcmToken,
+          utmSource: utmSource,
         );
 
         final index = _users.indexWhere((u) => u.id == id);
@@ -103,6 +108,8 @@ class MockDatabase {
       await prefs.setString('mock_user_email', user.email);
       await prefs.setString('mock_user_pincode', user.pincode);
       await prefs.setString('mock_user_pan', user.panNumber);
+      await prefs.setString('mock_user_fcm', user.fcmToken);
+      await prefs.setString('mock_user_utm_source', user.utmSource);
     } catch (e) {
       // ignore
     }
@@ -124,6 +131,8 @@ class MockDatabase {
       await prefs.remove('mock_user_email');
       await prefs.remove('mock_user_pincode');
       await prefs.remove('mock_user_pan');
+      await prefs.remove('mock_user_fcm');
+      await prefs.remove('mock_user_utm_source');
     } catch (e) {
       // ignore
     }
@@ -299,6 +308,36 @@ class MockDatabase {
     await _saveSession(updatedUser);
     _authStreamController.add(_currentUser);
     return updatedUser;
+  }
+
+  Future<void> mockSaveFcmAndUtm(String userId, String? token, String? utmSource) async {
+    final index = _users.indexWhere((u) => u.id == userId);
+    if (index != -1) {
+      final oldUser = _users[index];
+      final updatedUser = UserModel(
+        id: oldUser.id,
+        name: oldUser.name,
+        phone: oldUser.phone,
+        city: oldUser.city,
+        role: oldUser.role,
+        rating: oldUser.rating,
+        totalTrips: oldUser.totalTrips,
+        totalDeliveries: oldUser.totalDeliveries,
+        createdAt: oldUser.createdAt,
+        isVerified: oldUser.isVerified,
+        email: oldUser.email,
+        pincode: oldUser.pincode,
+        panNumber: oldUser.panNumber,
+        fcmToken: token ?? oldUser.fcmToken,
+        utmSource: utmSource ?? oldUser.utmSource,
+      );
+      _users[index] = updatedUser;
+      if (_currentUser != null && _currentUser!.id == userId) {
+        _currentUser = updatedUser;
+        await _saveSession(updatedUser);
+        _authStreamController.add(_currentUser);
+      }
+    }
   }
 
   Future<void> mockSignOut() async {
@@ -636,6 +675,11 @@ class MockDatabase {
     };
     _notifications.insert(0, notification);
     _notificationsController.add(List.from(_notifications));
+
+    // For local system-level alert if it belongs to currently logged-in user
+    if (_currentUser != null && _currentUser!.id == userId) {
+      NotificationService().showLocalNotification(title, body);
+    }
   }
 
   Stream<List<Map<String, dynamic>>> mockWatchNotifications(String userId) {

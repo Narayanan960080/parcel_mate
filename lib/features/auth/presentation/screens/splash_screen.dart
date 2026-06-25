@@ -5,6 +5,7 @@ import 'package:parcel_mate/core/theme/app_theme.dart';
 import 'package:parcel_mate/core/services/version_check_service.dart';
 import 'package:parcel_mate/features/auth/presentation/blocs/auth_cubit.dart';
 import 'package:parcel_mate/features/auth/presentation/screens/profile_setup_screen.dart';
+import 'package:parcel_mate/core/services/deep_link_service.dart';
 
 class Particle {
   double x;
@@ -198,7 +199,13 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
     
     final authState = context.read<AuthCubit>().state;
     if (authState is AuthAuthenticated) {
-      Navigator.of(context).pushReplacementNamed('/shell');
+      final pending = DeepLinkService.pendingRoute;
+      if (pending != null) {
+        DeepLinkService.clearPendingRoute();
+        Navigator.of(context).pushReplacementNamed(pending);
+      } else {
+        Navigator.of(context).pushReplacementNamed('/shell');
+      }
     } else if (authState is AuthUnauthenticated) {
       Navigator.of(context).pushReplacementNamed('/login');
     } else if (authState is AuthProfileSetupRequired) {

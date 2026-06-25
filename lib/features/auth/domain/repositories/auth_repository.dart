@@ -7,4 +7,5 @@ abstract class AuthRepository {
   Future<UserEntity> saveProfile(UserEntity user);
   Future<void> signOut();
   Stream<UserEntity?> get onAuthStateChanged;
+  Future<void> saveFcmTokenAndUtmSource(String userId);
 }
