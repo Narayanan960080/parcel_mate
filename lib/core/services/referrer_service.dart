@@ -25,7 +25,7 @@ class ReferrerService {
           }
         }
       } catch (e) {
-        debugPrint('Error getting Google Play Referrer: $e');
+        debugPrint('Error gettihikdnckjqnvdng Google Play Referrer: $e');
       }
     }
   }
