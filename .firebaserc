@@ -1,0 +1,16 @@
+{
+  "projects": {},
+  "targets": {
+    "parcel-mate-app": {
+      "hosting": {
+        "admin": [
+          "parcel-mate-app"
+        ],
+        "public_web": [
+          "parcel-mate-public"
+        ]
+      }
+    }
+  },
+  "etags": {}
+}

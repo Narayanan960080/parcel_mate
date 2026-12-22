@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:parcel_mate/core/theme/app_theme.dart';
 import 'package:parcel_mate/core/widgets/custom_button.dart';
+import 'package:parcel_mate/core/widgets/glass_container.dart';
 import 'package:parcel_mate/core/widgets/shimmer_card.dart';
 import 'package:parcel_mate/features/auth/presentation/blocs/auth_cubit.dart';
 import 'package:parcel_mate/features/trip/domain/entities/trip_entity.dart';
@@ -78,104 +79,142 @@ class _HomeScreenContentState extends State<_HomeScreenContent> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Find a Traveller'),
         automaticallyImplyLeading: false,
+        backgroundColor: Colors.transparent,
+        elevation: 0,
       ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            _buildSearchSection(context),
-            _buildDateFilterSection(context),
-            Expanded(
-              child: RefreshIndicator(
-                onRefresh: () async => _searchTrips(),
-                color: AppTheme.accentGold,
-                backgroundColor: Theme.of(context).cardColor,
-                child: BlocBuilder<TripCubit, TripState>(
-                  builder: (context, state) {
-                    if (state is TripLoading) {
-                      return Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 24.0),
-                        child: ShimmerCard.tripListLoader(),
-                      );
-                    } else if (state is TripsLoaded) {
-                      final trips = state.trips;
-
-                      final authState = context.read<AuthCubit>().state;
-                      String? currentUserId;
-                      if (authState is AuthAuthenticated) {
-                        currentUserId = authState.user.id;
-                      }
-
-                      List<TripEntity> filteredTrips = trips;
-                      if (currentUserId != null) {
-                        filteredTrips = filteredTrips
-                            .where((t) => t.travellerId != currentUserId)
-                            .toList();
-                      }
-
-                      if (_dateFilter == 'week') {
-                        final now = DateTime.now();
-                        final weekEnd = now.add(const Duration(days: 7));
-                        filteredTrips = filteredTrips
-                            .where(
-                              (t) =>
-                                  t.travelDate.isAfter(
-                                    now.subtract(const Duration(days: 1)),
-                                  ) &&
-                                  t.travelDate.isBefore(weekEnd),
-                            )
-                            .toList();
-                      }
-
-                      if (filteredTrips.isEmpty)
-                        return _buildEmptyState(context);
-
-                      return ListView.builder(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 24.0,
-                          vertical: 12.0,
-                        ),
-                        itemCount: filteredTrips.length,
-                        itemBuilder: (context, index) =>
-                            _buildTripCard(context, filteredTrips[index]),
-                      );
-                    } else if (state is TripError) {
-                      return Center(
-                        child: Text(
-                          'Error: ${state.message}',
-                          style: Theme.of(context).textTheme.bodyLarge!
-                              .copyWith(color: AppTheme.errorRed),
-                        ),
-                      );
-                    }
-                    return _buildEmptyState(context);
-                  },
-                ),
+      extendBodyBehindAppBar: true,
+      body: Stack(
+        children: [
+          // Background Gradient
+          Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: isDark
+                    ? [const Color(0xFF0F172A), const Color(0xFF1E293B)]
+                    : [const Color(0xFFF1F5F9), const Color(0xFFE2E8F0)],
               ),
             ),
-          ],
-        ),
+          ),
+          // Floating background blobs
+          Positioned(
+            top: 80,
+            left: -30,
+            child: Container(
+              width: 200,
+              height: 200,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppTheme.accentBlue.withValues(alpha: isDark ? 0.08 : 0.12),
+              ),
+            ),
+          ),
+          Positioned(
+            bottom: 120,
+            right: -40,
+            child: Container(
+              width: 250,
+              height: 250,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppTheme.accentGold.withValues(alpha: isDark ? 0.06 : 0.1),
+              ),
+            ),
+          ),
+          SafeArea(
+            child: Column(
+              children: [
+                _buildSearchSection(context),
+                _buildDateFilterSection(context),
+                Expanded(
+                  child: RefreshIndicator(
+                    onRefresh: () async => _searchTrips(),
+                    color: AppTheme.accentGold,
+                    backgroundColor: Theme.of(context).cardColor,
+                    child: BlocBuilder<TripCubit, TripState>(
+                      builder: (context, state) {
+                        if (state is TripLoading) {
+                          return Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 24.0),
+                            child: ShimmerCard.tripListLoader(),
+                          );
+                        } else if (state is TripsLoaded) {
+                          final trips = state.trips;
+
+                          final authState = context.read<AuthCubit>().state;
+                          String? currentUserId;
+                          if (authState is AuthAuthenticated) {
+                            currentUserId = authState.user.id;
+                          }
+
+                          List<TripEntity> filteredTrips = trips;
+                          if (currentUserId != null) {
+                            filteredTrips = filteredTrips
+                                .where((t) => t.travellerId != currentUserId)
+                                .toList();
+                          }
+
+                          if (_dateFilter == 'week') {
+                            final now = DateTime.now();
+                            final weekEnd = now.add(const Duration(days: 7));
+                            filteredTrips = filteredTrips
+                                .where(
+                                  (t) =>
+                                      t.travelDate.isAfter(
+                                        now.subtract(const Duration(days: 1)),
+                                      ) &&
+                                      t.travelDate.isBefore(weekEnd),
+                                )
+                                .toList();
+                          }
+
+                          if (filteredTrips.isEmpty) {
+                            return _buildEmptyState(context);
+                          }
+
+                          return ListView.builder(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 24.0,
+                              vertical: 12.0,
+                            ),
+                            itemCount: filteredTrips.length,
+                            itemBuilder: (context, index) =>
+                                _buildTripCard(context, filteredTrips[index]),
+                          );
+                        } else if (state is TripError) {
+                          return Center(
+                            child: Text(
+                              'Error: ${state.message}',
+                              style: Theme.of(context).textTheme.bodyLarge!
+                                  .copyWith(color: AppTheme.errorRed),
+                            ),
+                          );
+                        }
+                        return _buildEmptyState(context);
+                      },
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
 
   // ── Search card ────────────────────────────────────────────────────────────
   Widget _buildSearchSection(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardBg = isDark ? AppTheme.cardBg : AppTheme.lightCardBg;
-    final border = isDark ? AppTheme.borderColor : AppTheme.lightBorderColor;
-
-    return Container(
-      padding: const EdgeInsets.all(20),
+    return GlassContainer(
       margin: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: cardBg,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: border, width: 0.5),
-      ),
+      padding: const EdgeInsets.all(20),
+      borderRadius: BorderRadius.circular(16),
       child: Column(
         children: [
           Row(
@@ -551,7 +590,6 @@ class _HomeScreenContentState extends State<_HomeScreenContent> {
   // ── Trip card ──────────────────────────────────────────────────────────────
   Widget _buildTripCard(BuildContext context, TripEntity trip) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardBg = isDark ? AppTheme.cardBg : AppTheme.lightCardBg;
     final border = isDark ? AppTheme.borderColor : AppTheme.lightBorderColor;
     final muted = isDark ? AppTheme.mutedText : AppTheme.lightMutedText;
     final onSurf = isDark ? Colors.white : AppTheme.lightOnSurface;
@@ -561,14 +599,10 @@ class _HomeScreenContentState extends State<_HomeScreenContent> {
     if (trip.travelMode == 'train') modeIcon = Icons.train;
     if (trip.travelMode == 'car') modeIcon = Icons.directions_car;
 
-    return Container(
+    return GlassContainer(
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: cardBg,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: border, width: 0.5),
-      ),
+      borderRadius: BorderRadius.circular(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -627,7 +661,7 @@ class _HomeScreenContentState extends State<_HomeScreenContent> {
               Icon(modeIcon, color: AppTheme.accentGold, size: 24),
             ],
           ),
-          Divider(color: border, height: 24),
+          Divider(color: border.withValues(alpha: 0.4), height: 24),
           // Route
           Text(
             '${trip.fromCity} ➔ ${trip.toCity}',
@@ -676,7 +710,7 @@ class _HomeScreenContentState extends State<_HomeScreenContent> {
               ),
             ],
           ),
-          Divider(color: border, height: 24),
+          Divider(color: border.withValues(alpha: 0.4), height: 24),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [

@@ -1,3 +1,4 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart' as fb;
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -221,48 +222,54 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardColor = isDark ? AppTheme.cardBg : AppTheme.lightCardBg;
-    final borderClr = isDark ? AppTheme.borderColor : AppTheme.lightBorderColor;
+    
+    // Glass styling colors
+    final glassColor = isDark 
+        ? Colors.white.withValues(alpha: 0.05)
+        : Colors.white.withValues(alpha: 0.45);
+    final borderClr = isDark 
+        ? Colors.white.withValues(alpha: 0.12) 
+        : Colors.white.withValues(alpha: 0.65);
     final labelClr = isDark ? AppTheme.accentBlue : AppTheme.lightLabelCaps;
 
     return Scaffold(
       body: Stack(
         children: [
-          // Background Gradient
+          // Background Gradient (Vibrant & Deep for Glass visibility)
           Container(
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: isDark
-                    ? [const Color(0xFF0F172A), const Color(0xFF1E293B)]
-                    : [const Color(0xFFF8FAFC), const Color(0xFFE2E8F0)],
+                    ? [const Color(0xFF0F172A), const Color(0xFF1E1E38), const Color(0xFF0D0D1E)]
+                    : [const Color(0xFFEEF2F6), const Color(0xFFE2E8F0), const Color(0xFFCBD5E1)],
               ),
             ),
           ),
           
-          // Decorative background circles
+          // Decorative background circles (larger and colorful to make the blur look beautiful)
           Positioned(
-            top: -100,
-            left: -100,
+            top: -80,
+            left: -80,
             child: Container(
-              width: 300,
-              height: 300,
+              width: 320,
+              height: 320,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: AppTheme.accentBlue.withValues(alpha: 0.15),
+                color: AppTheme.accentBlue.withValues(alpha: isDark ? 0.2 : 0.25),
               ),
             ),
           ),
           Positioned(
-            bottom: -150,
+            bottom: -100,
             right: -100,
             child: Container(
-              width: 400,
-              height: 400,
+              width: 420,
+              height: 420,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: AppTheme.accentGold.withValues(alpha: 0.12),
+                color: AppTheme.accentGold.withValues(alpha: isDark ? 0.15 : 0.2),
               ),
             ),
           ),
@@ -273,190 +280,201 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
               padding: const EdgeInsets.all(24.0),
               child: Container(
                 constraints: const BoxConstraints(maxWidth: 440),
-                padding: const EdgeInsets.all(40),
                 decoration: BoxDecoration(
-                  color: cardColor.withValues(alpha: 0.85),
                   borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: borderClr, width: 1.5),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.2),
-                      blurRadius: 30,
-                      offset: const Offset(0, 15),
+                      color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.1),
+                      blurRadius: 40,
+                      offset: const Offset(0, 16),
                     )
                   ],
                 ),
-                child: Form(
-                  key: _formKey,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Header Brand
-                      Center(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(24),
+                  child: BackdropFilter(
+                    filter: ImageFilter.blur(sigmaX: 16.0, sigmaY: 16.0),
+                    child: Container(
+                      padding: const EdgeInsets.all(40),
+                      decoration: BoxDecoration(
+                        color: glassColor,
+                        borderRadius: BorderRadius.circular(24),
+                        border: Border.all(color: borderClr, width: 1.5),
+                      ),
+                      child: Form(
+                        key: _formKey,
                         child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Container(
-                              padding: const EdgeInsets.all(16),
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: AppTheme.accentGold.withValues(alpha: 0.12),
-                                border: Border.all(
-                                  color: AppTheme.accentGold.withValues(alpha: 0.3),
-                                  width: 2,
-                                ),
+                            // Header Brand
+                            Center(
+                              child: Column(
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.all(16),
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: AppTheme.accentGold.withValues(alpha: 0.12),
+                                      border: Border.all(
+                                        color: AppTheme.accentGold.withValues(alpha: 0.3),
+                                        width: 2,
+                                      ),
+                                    ),
+                                    child: const Icon(
+                                      Icons.admin_panel_settings,
+                                      size: 40,
+                                      color: AppTheme.accentGold,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 16),
+                                  Text(
+                                    'PARCEL MATE',
+                                    style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                                          fontWeight: FontWeight.bold,
+                                          letterSpacing: 2.0,
+                                          color: isDark ? Colors.white : AppTheme.lightOnSurface,
+                                        ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    'SUPER ADMIN PORTAL',
+                                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                                          letterSpacing: 1.5,
+                                          color: labelClr,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                  ),
+                                ],
                               ),
-                              child: const Icon(
-                                Icons.admin_panel_settings,
-                                size: 40,
-                                color: AppTheme.accentGold,
+                            ),
+                            const SizedBox(height: 40),
+
+                            // Email input
+                            CustomInput(
+                              controller: _emailController,
+                              labelText: 'EMAIL ADDRESS',
+                              hintText: 'Enter admin email',
+                              keyboardType: TextInputType.emailAddress,
+                              prefixIcon: const Icon(Icons.email_outlined, color: AppTheme.accentBlue),
+                              validator: (value) {
+                                if (value == null || value.trim().isEmpty) {
+                                  return 'Please enter email address';
+                                }
+                                if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(value)) {
+                                  return 'Please enter a valid email address';
+                                }
+                                return null;
+                              },
+                            ),
+                            const SizedBox(height: 20),
+
+                            // Password input
+                            CustomInput(
+                              controller: _passwordController,
+                              labelText: 'PASSWORD',
+                              hintText: 'Enter account password',
+                              obscureText: _obscurePassword,
+                              prefixIcon: const Icon(Icons.lock_outline, color: AppTheme.accentBlue),
+                              suffixIcon: IconButton(
+                                icon: Icon(
+                                  _obscurePassword
+                                      ? Icons.visibility_off_outlined
+                                      : Icons.visibility_outlined,
+                                  color: AppTheme.accentBlue,
+                                ),
+                                onPressed: () {
+                                  setState(() {
+                                    _obscurePassword = !_obscurePassword;
+                                  });
+                                },
+                              ),
+                              validator: (value) {
+                                if (value == null || value.isEmpty) {
+                                  return 'Please enter password';
+                                }
+                                if (value.length < 6) {
+                                  return 'Password must be at least 6 characters';
+                                }
+                                return null;
+                              },
+                            ),
+                            const SizedBox(height: 8),
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: TextButton(
+                                onPressed: _showForgotPasswordDialog,
+                                style: TextButton.styleFrom(
+                                  padding: EdgeInsets.zero,
+                                  minimumSize: const Size(0, 0),
+                                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                ),
+                                child: const Text(
+                                  'Forgot Password?',
+                                  style: TextStyle(
+                                    color: AppTheme.accentGold,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 13,
+                                  ),
+                                ),
                               ),
                             ),
                             const SizedBox(height: 16),
-                            Text(
-                              'PARCEL MATE',
-                              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                                    fontWeight: FontWeight.bold,
-                                    letterSpacing: 2.0,
-                                    color: isDark ? Colors.white : AppTheme.lightOnSurface,
+
+                            // Mock Database Toggle (only if Firebase is configured)
+                            if (AppConfig.isFirebaseConfigured) ...[
+                              Row(
+                                children: [
+                                  Checkbox(
+                                    value: AppConfig.forceMockMode,
+                                    activeColor: AppTheme.accentGold,
+                                    checkColor: AppTheme.primaryBg,
+                                    onChanged: (val) {
+                                      setState(() {
+                                        AppConfig.forceMockMode = val ?? false;
+                                      });
+                                    },
                                   ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              'SUPER ADMIN PORTAL',
-                              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                                    letterSpacing: 1.5,
-                                    color: labelClr,
-                                    fontWeight: FontWeight.w600,
+                                  Expanded(
+                                    child: Text(
+                                      'Use Mock Database for testing',
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        color: isDark ? Colors.white70 : AppTheme.lightOnSurface,
+                                      ),
+                                    ),
                                   ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 40),
+                                ],
+                              ),
+                              const SizedBox(height: 16),
+                            ] else
+                              const SizedBox(height: 16),
 
-                      // Email input
-                      CustomInput(
-                        controller: _emailController,
-                        labelText: 'EMAIL ADDRESS',
-                        hintText: 'Enter admin email',
-                        keyboardType: TextInputType.emailAddress,
-                        prefixIcon: const Icon(Icons.email_outlined, color: AppTheme.accentBlue),
-                        validator: (value) {
-                          if (value == null || value.trim().isEmpty) {
-                            return 'Please enter email address';
-                          }
-                          if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(value)) {
-                            return 'Please enter a valid email address';
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 20),
-
-                      // Password input
-                      CustomInput(
-                        controller: _passwordController,
-                        labelText: 'PASSWORD',
-                        hintText: 'Enter account password',
-                        obscureText: _obscurePassword,
-                        prefixIcon: const Icon(Icons.lock_outline, color: AppTheme.accentBlue),
-                        suffixIcon: IconButton(
-                          icon: Icon(
-                            _obscurePassword
-                                ? Icons.visibility_off_outlined
-                                : Icons.visibility_outlined,
-                            color: AppTheme.accentBlue,
-                          ),
-                          onPressed: () {
-                            setState(() {
-                              _obscurePassword = !_obscurePassword;
-                            });
-                          },
-                        ),
-                        validator: (value) {
-                          if (value == null || value.isEmpty) {
-                            return 'Please enter password';
-                          }
-                          if (value.length < 6) {
-                            return 'Password must be at least 6 characters';
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 8),
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: TextButton(
-                          onPressed: _showForgotPasswordDialog,
-                          style: TextButton.styleFrom(
-                            padding: EdgeInsets.zero,
-                            minimumSize: const Size(0, 0),
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          ),
-                          child: const Text(
-                            'Forgot Password?',
-                            style: TextStyle(
-                              color: AppTheme.accentGold,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 13,
+                            // Submit Button
+                            CustomButton(
+                              text: 'Sign In to Dashboard',
+                              isLoading: _isLoading,
+                              onPressed: _login,
                             ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
+                            const SizedBox(height: 16),
 
-                      // Mock Database Toggle (only if Firebase is configured)
-                      if (AppConfig.isFirebaseConfigured) ...[
-                        Row(
-                          children: [
-                            Checkbox(
-                              value: AppConfig.forceMockMode,
-                              activeColor: AppTheme.accentGold,
-                              checkColor: AppTheme.primaryBg,
-                              onChanged: (val) {
-                                setState(() {
-                                  AppConfig.forceMockMode = val ?? false;
-                                });
-                              },
-                            ),
-                            Expanded(
+                            // Info text
+                            Center(
                               child: Text(
-                                'Use Mock Database for testing',
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  color: isDark ? Colors.white70 : AppTheme.lightOnSurface,
-                                ),
+                                AppConfig.isFirebaseAvailable
+                                    ? 'Connected to Firebase Production Auth'
+                                    : 'Offline Mode: Use admin@parcelmate.com / adminpassword123',
+                                textAlign: TextAlign.center,
+                                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                      fontSize: 11,
+                                      color: isDark ? AppTheme.mutedText : AppTheme.lightMutedText,
+                                    ),
                               ),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 16),
-                      ] else
-                        const SizedBox(height: 16),
-
-                      // Submit Button
-                      CustomButton(
-                        text: 'Sign In to Dashboard',
-                        isLoading: _isLoading,
-                        onPressed: _login,
                       ),
-                      const SizedBox(height: 16),
-
-                      // Info text
-                      Center(
-                        child: Text(
-                          AppConfig.isFirebaseAvailable
-                              ? 'Connected to Firebase Production Auth'
-                              : 'Offline Mode: Use admin@parcelmate.com / adminpassword123',
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                fontSize: 11,
-                                color: isDark ? AppTheme.mutedText : AppTheme.lightMutedText,
-                              ),
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
               ),

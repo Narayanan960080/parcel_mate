@@ -1,5 +1,7 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:parcel_mate/core/theme/app_theme.dart';
+
 
 class CustomBottomNav extends StatelessWidget {
   final int currentIndex;
@@ -14,23 +16,30 @@ class CustomBottomNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final navBg     = isDark ? AppTheme.cardBg       : AppTheme.lightCardBg;
-    final border    = isDark ? AppTheme.borderColor  : AppTheme.lightBorderColor;
-    final selectedColor  = AppTheme.accentGold; // #F5B922 same in both themes
-    final unselectedColor= isDark ? AppTheme.mutedText    : AppTheme.lightOnSurface;
+    final glassBg = isDark
+        ? const Color(0xFF0F1923).withValues(alpha: 0.6)
+        : const Color(0xFFFFFFFF).withValues(alpha: 0.7);
+    final glassBorder = isDark
+        ? Colors.white.withValues(alpha: 0.08)
+        : Colors.black.withValues(alpha: 0.06);
+    final selectedColor = AppTheme.accentGold; // #F5B922 same in both themes
+    final unselectedColor = isDark ? AppTheme.mutedText : AppTheme.lightOnSurface;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: navBg,
-        border: Border(
-          top: BorderSide(color: border, width: 0.5),
-        ),
-      ),
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: 64,
-          child: Row(
+    return ClipRRect(
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 12.0, sigmaY: 12.0),
+        child: Container(
+          decoration: BoxDecoration(
+            color: glassBg,
+            border: Border(
+              top: BorderSide(color: glassBorder, width: 1.0),
+            ),
+          ),
+          child: SafeArea(
+            top: false,
+            child: SizedBox(
+              height: 64,
+              child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
               _AnimatedNavItem(
@@ -82,7 +91,9 @@ class CustomBottomNav extends StatelessWidget {
           ),
         ),
       ),
-    );
+    ),
+  ),
+);
   }
 }
 

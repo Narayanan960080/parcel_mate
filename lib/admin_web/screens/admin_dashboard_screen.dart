@@ -1,3 +1,4 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart' as fb;
@@ -149,106 +150,126 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   Widget _buildSidebar(BuildContext context, {bool isDrawer = false}) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final onSurf = isDark ? Colors.white : AppTheme.lightOnSurface;
-    final sideBg = isDark ? const Color(0xFF0F172A) : const Color(0xFFE2E8F0);
+    
+    // Glass sidebar backgrounds
+    final sideBg = isDark 
+        ? const Color(0xFF0F172A).withValues(alpha: 0.35) 
+        : const Color(0xFFFFFFFF).withValues(alpha: 0.45);
+    final sideBorderColor = isDark
+        ? Colors.white.withValues(alpha: 0.08)
+        : Colors.black.withValues(alpha: 0.06);
+
     final textTheme = Theme.of(context).textTheme;
 
-    return Container(
-      width: 260,
-      color: isDrawer ? null : sideBg,
-      child: Column(
-        children: [
-          const SizedBox(height: 32),
-          // Brand Logo
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+    return ClipRRect(
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 12.0, sigmaY: 12.0),
+        child: Container(
+          width: 260,
+          decoration: BoxDecoration(
+            color: isDrawer ? null : sideBg,
+            border: isDrawer
+                ? null
+                : Border(
+                    right: BorderSide(color: sideBorderColor, width: 1.5),
+                  ),
+          ),
+          child: Column(
             children: [
-              const Icon(Icons.admin_panel_settings, color: AppTheme.accentGold, size: 28),
-              const SizedBox(width: 8),
+              const SizedBox(height: 32),
+              // Brand Logo
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.admin_panel_settings, color: AppTheme.accentGold, size: 28),
+                  const SizedBox(width: 8),
+                  Text(
+                    'PARCEL MATE',
+                    style: textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 1.5,
+                      fontSize: 16,
+                      color: onSurf,
+                    ),
+                  ),
+                ],
+              ),
               Text(
-                'PARCEL MATE',
-                style: textTheme.headlineSmall?.copyWith(
+                'SUPER ADMIN PANEL',
+                style: textTheme.labelSmall?.copyWith(
+                  letterSpacing: 1.0,
+                  color: AppTheme.accentBlue,
                   fontWeight: FontWeight.bold,
-                  letterSpacing: 1.5,
-                  fontSize: 16,
-                  color: onSurf,
+                ),
+              ),
+              const SizedBox(height: 40),
+              const Divider(indent: 16, endIndent: 16),
+              
+              // Nav Items
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  children: [
+                    _sidebarItem(0, 'Dashboard', Icons.analytics_outlined, isDrawer),
+                    _sidebarItem(1, 'Users Management', Icons.people_outline, isDrawer),
+                    _sidebarItem(2, 'Orders & Bookings', Icons.local_shipping_outlined, isDrawer),
+                    _sidebarItem(3, 'Payments & Withdrawals', Icons.account_balance_wallet_outlined, isDrawer),
+                    _sidebarItem(4, 'Disputes Handling', Icons.gavel_outlined, isDrawer),
+                    _sidebarItem(5, 'Support Queries', Icons.question_answer_outlined, isDrawer),
+                    if (_adminRole == 'super_admin') ...[
+                      _sidebarItem(6, 'Admin Management', Icons.security_outlined, isDrawer),
+                      _sidebarItem(7, 'Master Data Management', Icons.storage_outlined, isDrawer),
+                    ],
+                  ],
+                ),
+              ),
+
+              // Super Admin Info & Logout
+              const Divider(indent: 16, endIndent: 16),
+              Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Row(
+                  children: [
+                    const CircleAvatar(
+                      backgroundColor: AppTheme.accentGold,
+                      radius: 18,
+                      child: Icon(Icons.person, color: Colors.black, size: 20),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _adminName,
+                            style: textTheme.bodyMedium?.copyWith(
+                              fontWeight: FontWeight.bold,
+                              color: onSurf,
+                            ),
+                          ),
+                          Text(
+                            _isFirebase ? 'Production DB' : 'High-Fi Mock DB',
+                            style: textTheme.bodySmall?.copyWith(
+                              fontSize: 10,
+                              color: isDark ? AppTheme.mutedText : AppTheme.lightMutedText,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.logout_outlined, size: 20, color: Colors.redAccent),
+                      onPressed: () {
+                        if (isDrawer) Navigator.of(context).pop();
+                        _showLogoutConfirmation();
+                      },
+                    )
+                  ],
                 ),
               ),
             ],
           ),
-          Text(
-            'SUPER ADMIN PANEL',
-            style: textTheme.labelSmall?.copyWith(
-              letterSpacing: 1.0,
-              color: AppTheme.accentBlue,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 40),
-          const Divider(indent: 16, endIndent: 16),
-          
-          // Nav Items
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              children: [
-                _sidebarItem(0, 'Dashboard', Icons.analytics_outlined, isDrawer),
-                _sidebarItem(1, 'Users Management', Icons.people_outline, isDrawer),
-                _sidebarItem(2, 'Orders & Bookings', Icons.local_shipping_outlined, isDrawer),
-                _sidebarItem(3, 'Payments & Withdrawals', Icons.account_balance_wallet_outlined, isDrawer),
-                _sidebarItem(4, 'Disputes Handling', Icons.gavel_outlined, isDrawer),
-                _sidebarItem(5, 'Support Queries', Icons.question_answer_outlined, isDrawer),
-                if (_adminRole == 'super_admin') ...[
-                  _sidebarItem(6, 'Admin Management', Icons.security_outlined, isDrawer),
-                  _sidebarItem(7, 'Master Data Management', Icons.storage_outlined, isDrawer),
-                ],
-              ],
-            ),
-          ),
-
-          // Super Admin Info & Logout
-          const Divider(indent: 16, endIndent: 16),
-          Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Row(
-              children: [
-                const CircleAvatar(
-                  backgroundColor: AppTheme.accentGold,
-                  radius: 18,
-                  child: Icon(Icons.person, color: Colors.black, size: 20),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        _adminName,
-                        style: textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: onSurf,
-                        ),
-                      ),
-                      Text(
-                        _isFirebase ? 'Production DB' : 'High-Fi Mock DB',
-                        style: textTheme.bodySmall?.copyWith(
-                          fontSize: 10,
-                          color: isDark ? AppTheme.mutedText : AppTheme.lightMutedText,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.logout_outlined, size: 20, color: Colors.redAccent),
-                  onPressed: () {
-                    if (isDrawer) Navigator.of(context).pop();
-                    _showLogoutConfirmation();
-                  },
-                )
-              ],
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -257,7 +278,6 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final onSurf = isDark ? Colors.white : AppTheme.lightOnSurface;
-    final cardBg = isDark ? AppTheme.cardBg : AppTheme.lightCardBg;
     final textTheme = Theme.of(context).textTheme;
 
     if (_isValidatingAuth) {
@@ -286,63 +306,132 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     final screenWidth = MediaQuery.of(context).size.width;
     final isMobile = screenWidth < 900;
     
-    final scaffoldBody = Container(
-      color: isDark ? const Color(0xFF020617) : const Color(0xFFF8FAFC),
-      padding: EdgeInsets.all(isMobile ? 16.0 : 32.0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (!isMobile) ...[
-            // Top Title Bar (Desktop Only)
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  _getTabTitle(),
-                  style: textTheme.headlineMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: onSurf,
-                  ),
-                ),
-                Text(
-                  DateFormat('EEEE, d MMMM yyyy').format(DateTime.now()),
-                  style: textTheme.bodyMedium?.copyWith(
-                    color: isDark ? AppTheme.mutedText : AppTheme.lightMutedText,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 24),
-          ],
-          
-          // Central View
-          Expanded(
-            child: Card(
-              color: cardBg,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-              elevation: 4,
-              child: Padding(
-                padding: EdgeInsets.all(isMobile ? 12.0 : 24.0),
-                child: _buildSelectedTab(),
-              ),
+    final scaffoldBody = Stack(
+      children: [
+        // Background mesh
+        Container(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: isDark
+                  ? [const Color(0xFF0F172A), const Color(0xFF1E1E38), const Color(0xFF0D0D1E)]
+                  : [const Color(0xFFEEF2F6), const Color(0xFFE2E8F0), const Color(0xFFCBD5E1)],
             ),
           ),
-        ],
-      ),
+        ),
+        Positioned(
+          top: 100,
+          left: 100,
+          child: Container(
+            width: 350,
+            height: 350,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppTheme.accentBlue.withValues(alpha: isDark ? 0.12 : 0.18),
+            ),
+          ),
+        ),
+        Positioned(
+          bottom: 100,
+          right: 150,
+          child: Container(
+            width: 450,
+            height: 450,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppTheme.accentGold.withValues(alpha: isDark ? 0.08 : 0.15),
+            ),
+          ),
+        ),
+        
+        // Actual Content
+        Padding(
+          padding: EdgeInsets.all(isMobile ? 16.0 : 32.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (!isMobile) ...[
+                // Top Title Bar (Desktop Only)
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      _getTabTitle(),
+                      style: textTheme.headlineMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: onSurf,
+                      ),
+                    ),
+                    Text(
+                      DateFormat('EEEE, d MMMM yyyy').format(DateTime.now()),
+                      style: textTheme.bodyMedium?.copyWith(
+                        color: isDark ? AppTheme.mutedText : AppTheme.lightMutedText,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 24),
+              ],
+              
+              // Central View (Translucent Glass Card)
+              Expanded(
+                child: Container(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(16),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.06),
+                        blurRadius: 30,
+                        offset: const Offset(0, 12),
+                      )
+                    ],
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(16),
+                    child: BackdropFilter(
+                      filter: ImageFilter.blur(sigmaX: 16.0, sigmaY: 16.0),
+                      child: Container(
+                        padding: EdgeInsets.all(isMobile ? 12.0 : 24.0),
+                        decoration: BoxDecoration(
+                          color: isDark 
+                              ? Colors.white.withValues(alpha: 0.04)
+                              : Colors.white.withValues(alpha: 0.5),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: isDark 
+                                ? Colors.white.withValues(alpha: 0.1)
+                                : Colors.white.withValues(alpha: 0.65),
+                            width: 1.2,
+                          ),
+                        ),
+                        child: _buildSelectedTab(),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
 
     if (isMobile) {
       return Scaffold(
         appBar: AppBar(
-          backgroundColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFE2E8F0),
+          backgroundColor: Colors.transparent,
+          elevation: 0,
           iconTheme: IconThemeData(color: onSurf),
           title: Text(
             _getTabTitle(),
             style: TextStyle(color: onSurf, fontWeight: FontWeight.bold, fontSize: 18),
           ),
         ),
+        extendBodyBehindAppBar: true,
         drawer: Drawer(
-          backgroundColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFE2E8F0),
+          backgroundColor: Colors.transparent,
+          elevation: 0,
           child: SafeArea(
             child: _buildSidebar(context, isDrawer: true),
           ),
